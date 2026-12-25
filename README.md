@@ -1,43 +1,41 @@
 C0ZYF1R3
 
-# Website
+# docs.boxmineworld.com
 
-This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
+The BoxMine World guides and the documentation of its user API, built with [Docusaurus](https://docusaurus.io/).
 
-### Installation
+## Run it
 
-```
-$ yarn
-```
+Needs Node.js 22.12 or newer.
 
-### Local Development
-
-```
-$ yarn start
+```bash
+npm ci
+npm start       # local site with live reload
+npm run build   # static files in build/; fails on broken links
 ```
 
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
+Pushing to `main` publishes the site.
 
-### Build
+## Where things are
 
-```
-$ yarn build
-```
+| Path | What |
+| --- | --- |
+| `docs/dashboard`, `docs/panel`, `docs/lunabot` | The guides |
+| `docs/api` | The API guides, written by hand |
+| `docs/api/referencia` | One page per area of the API. **Generated: do not edit** |
+| `static/openapi.json` | The description of the API those pages come from |
+| `src/css/icons.css` | The Tabler icons that menus use: `sidebar_class_name: ico ico-<name>` |
 
-This command generates static content into the `build` directory and can be served using any static contents hosting service.
+## Update the API reference
 
-### Deployment
+When a route of the API changes, run in its repository:
 
-Using SSH:
-
-```
-$ USE_SSH=true yarn deploy
-```
-
-Not using SSH:
-
-```
-$ GIT_USER=<Your GitHub username> yarn deploy
+```bash
+bun run openapi:build ../path/to/docsbox/static/openapi.json
 ```
 
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+and here:
+
+```bash
+npm run api:pages
+```

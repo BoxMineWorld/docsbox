@@ -1,0 +1,142 @@
+---
+title: Introducción
+description: Qué puedes hacer con la API de BoxMine World y cómo hacer tu primera petición.
+sidebar_position: 1
+sidebar_class_name: ico ico-rocket
+keywords: [API, BoxMine, token, clave]
+---
+
+Con la API controlas desde tu propio código lo mismo que en la web: enciendes servidores, mandas comandos, editas archivos, haces copias, manejas tus MVPS y consultas tu saldo. Funciona con cualquier lenguaje que sepa hacer peticiones HTTP.
+
+## Tu primera petición
+
+1. **Crea una clave** en [boxmineworld.com/api-keys](https://boxmineworld.com/api-keys). Elige solo los permisos que necesites y copia la clave: se muestra una sola vez.
+2. **Guárdala en una variable de entorno**, no dentro del código:
+
+<Tabs groupId="sistema">
+<TabItem value="bash" label="Linux y macOS">
+
+```bash
+export BOXMINE_KEY="boxi_..."
+```
+
+</TabItem>
+<TabItem value="powershell" label="Windows">
+
+```powershell
+$env:BOXMINE_KEY = "boxi_..."
+```
+
+</TabItem>
+</Tabs>
+
+3. **Compruébala.** Esta ruta responde con el nombre de la clave, sus permisos y cuándo caduca:
+
+<Tabs groupId="lenguaje">
+<TabItem value="curl" label="curl">
+
+```bash
+curl https://api.boxmineworld.com/client/api-keys/self \
+  -H "Authorization: Bearer $BOXMINE_KEY"
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const res = await fetch("https://api.boxmineworld.com/client/api-keys/self", {
+  headers: { Authorization: `Bearer ${process.env.BOXMINE_KEY}` },
+});
+console.log(await res.json());
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import os, requests
+
+res = requests.get(
+    "https://api.boxmineworld.com/client/api-keys/self",
+    headers={"Authorization": f"Bearer {os.environ['BOXMINE_KEY']}"},
+)
+print(res.json())
+```
+
+</TabItem>
+</Tabs>
+
+```json title="Respuesta"
+{
+  "code": 200,
+  "response": {
+    "name": "Bot de Discord",
+    "tokenPreview": "boxi_1a2b...",
+    "scopes": ["servers.read", "servers.power"],
+    "expiresAt": "2027-03-25T00:00:00.000Z",
+    "user": { "id": "0b1c2d3e-…", "name": "Steve" },
+    "rateLimit": { "requests": 120, "seconds": 60 }
+  }
+}
+```
+
+4. **Enciende un servidor.** Pide la lista con `GET /client/servers`, copia el `id` del tuyo y mándale la acción:
+
+<Tabs groupId="lenguaje">
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X POST "https://api.boxmineworld.com/client/servers/ID/power" \
+  -H "Authorization: Bearer $BOXMINE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "action": "start" }'
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+await fetch("https://api.boxmineworld.com/client/servers/ID/power", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.BOXMINE_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ action: "start" }),
+});
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+requests.post(
+    "https://api.boxmineworld.com/client/servers/ID/power",
+    headers={"Authorization": f"Bearer {os.environ['BOXMINE_KEY']}"},
+    json={"action": "start"},
+)
+```
+
+</TabItem>
+</Tabs>
+
+## Cómo son las respuestas
+
+Todas llegan en JSON y con el estado HTTP que corresponde:
+
+- Si salió bien, los datos están en `response`. Las acciones que no devuelven datos traen un `message`.
+- Si algo falló, `message` explica qué pasó. Tienes la lista en [Errores y límites](/docs/api/errores-y-limites).
+
+Con el tiempo se añaden campos nuevos a las respuestas. Lee los que necesites e ignora el resto.
+
+## Úsala desde un servidor, no desde una página
+
+Los navegadores bloquean las llamadas a la API desde otros dominios, y es a propósito: una clave puesta en una página web la puede leer cualquiera que la visite. Haz las peticiones desde tu bot, tu backend o tu ordenador.
+
+## Sigue por aquí
+
+- [Claves](/docs/api/claves): crearlas, guardarlas y anularlas.
+- [Permisos](/docs/api/permisos): qué permite cada uno.
+- [Recetas](/docs/api/recetas): código listo para copiar.
+- [Consola en vivo](/docs/api/tiempo-real): leer la consola y el consumo al momento.
+- [Referencia](/docs/api/referencia): todas las rutas.

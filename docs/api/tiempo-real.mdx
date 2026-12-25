@@ -1,0 +1,141 @@
+---
+title: Consola en vivo
+description: Leer la consola y el consumo de un servidor al momento, por WebSocket.
+sidebar_position: 5
+sidebar_class_name: ico ico-activity
+keywords: [API, WebSocket, consola, estadísticas]
+---
+
+La consola y el consumo llegan por WebSocket: abres una conexión, te suscribes a lo que quieras seguir y recibes cada línea según aparece. Hace falta el permiso `servers.read`; para mandar comandos, también `servers.power`.
+
+## Leer la consola y mandar un comando
+
+<Tabs groupId="lenguaje">
+<TabItem value="js" label="JavaScript">
+
+```js title="consola.mjs"
+const SERVER = process.env.SERVER_ID;
+const headers = { Authorization: `Bearer ${process.env.BOXMINE_KEY}` };
+
+// Node.js 22 o superior, Bun y Deno ya traen WebSocket.
+const ws = new WebSocket("wss://api.boxmineworld.com/ws");
+const subscribe = (path) =>
+  ws.send(
+    JSON.stringify({ type: "subscribe", path, headers, subscriptionId: crypto.randomUUID() }),
+  );
+
+ws.addEventListener("open", () => subscribe(`/client/servers/${SERVER}/console`));
+
+ws.addEventListener("message", async (event) => {
+  const message = JSON.parse(event.data);
+  if (message.type === "activity_check") {
+    ws.send(JSON.stringify({ type: "activity_check_response", checkId: message.checkId }));
+    return;
+  }
+  if (message.error) throw new Error(message.error.message);
+
+  const { type, message: line } = message.data;
+  if (type === "log") process.stdout.write(line);
+  if (type === "connected") {
+    await fetch(`https://api.boxmineworld.com/client/servers/${SERVER}/execute`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ command: "say Hola desde la API" }),
+    });
+  }
+});
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="consola.py"
+# pip install websockets
+import asyncio, json, os, uuid
+import websockets
+
+SERVER = os.environ["SERVER_ID"]
+HEADERS = {"Authorization": f"Bearer {os.environ['BOXMINE_KEY']}"}
+
+async def main():
+    async with websockets.connect("wss://api.boxmineworld.com/ws") as ws:
+        await ws.send(json.dumps({
+            "type": "subscribe",
+            "path": f"/client/servers/{SERVER}/console",
+            "headers": HEADERS,
+            "subscriptionId": str(uuid.uuid4()),
+        }))
+        async for raw in ws:
+            message = json.loads(raw)
+            if message.get("type") == "activity_check":
+                await ws.send(json.dumps({
+                    "type": "activity_check_response",
+                    "checkId": message["checkId"],
+                }))
+            elif "error" in message:
+                raise SystemExit(message["error"]["message"])
+            elif message["data"]["type"] == "log":
+                print(message["data"]["message"], end="")
+
+asyncio.run(main())
+```
+
+</TabItem>
+</Tabs>
+
+## Cómo funciona
+
+**1. Te suscribes.** La clave va dentro del mensaje, no en la conexión:
+
+```json
+{
+  "type": "subscribe",
+  "path": "/client/servers/ID/console",
+  "headers": { "Authorization": "Bearer boxi_..." },
+  "subscriptionId": "un-identificador-nuevo"
+}
+```
+
+Usa un `subscriptionId` distinto cada vez que conectes. Si repites el de una conexión que se acaba de cerrar, no recibirás nada.
+
+**2. Recibes mensajes.** Todos llevan el `path` y el `subscriptionId`, así que por una misma conexión puedes seguir varios servidores.
+
+| `data.type` | Qué es |
+| --- | --- |
+| `connected` | La consola está lista |
+| `log` | Texto de la consola en `message`, con sus colores ANSI |
+| `stats` | Consumo del servidor |
+| `error` | El motivo en `message`, por ejemplo que el servidor no existe |
+
+Si la clave no sirve o le falta permiso, llega `error` en lugar de `data`:
+
+```json
+{ "path": "…", "error": { "code": 403, "message": "Missing scope: servers.read" } }
+```
+
+**3. Contestas a las comprobaciones.** De vez en cuando llega un `activity_check`. Responde con el mismo `checkId`, como en los ejemplos: si no, el servidor da la conexión por perdida y deja de enviar.
+
+**4. Te das de baja** cerrando la conexión, o con `{ "type": "unsubscribe" }` y los mismos `path` y `subscriptionId`.
+
+## Consumo en vivo
+
+Suscríbete a `/client/servers/ID/stats`:
+
+```json
+{
+  "type": "stats",
+  "status": "running",
+  "cpu": 12.4,
+  "memory": 838860800,
+  "disk": 2147483648,
+  "disk_limit": 10737418240,
+  "network": { "rx_bytes": 70600, "tx_bytes": 30800 },
+  "uptime": 3600000
+}
+```
+
+La memoria, el disco y la red van en bytes; `cpu`, en porcentaje de un núcleo, y `uptime`, en milisegundos.
+
+## Consola de una MVPS
+
+Las MVPS usan otra vía: [`POST /client/mvps/{id}/console`](/docs/api/referencia/mvps#postMvpsIdConsole) devuelve la dirección de un WebSocket que caduca en segundos. Para trabajar con una MVPS desde un programa suele ser más cómodo SSH.

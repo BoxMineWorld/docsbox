@@ -1,0 +1,51 @@
+---
+title: Permisos
+description: Qué permite cada permiso de una clave de API de BoxMine World.
+sidebar_position: 3
+sidebar_class_name: ico ico-shield-lock
+keywords: [API, permisos, scopes]
+---
+
+Cada ruta de la API pide un permiso. Si a la clave le falta, la respuesta es un 403 que dice cuál:
+
+```json
+{ "code": 403, "message": "Missing scope: servers.power" }
+```
+
+## Servidores
+
+| Permiso | Permite |
+| --- | --- |
+| `servers.read` | Ver la lista, el estado, la consola en vivo, el historial y la configuración |
+| `servers.power` | Encender, apagar, reiniciar y mandar comandos |
+| `servers.files` | Leer, escribir y borrar archivos, ver la contraseña de SFTP y descargar copias |
+| `servers.manage` | Copias, tareas, bases de datos, dominios, colaboradores, variables, reinstalar y eliminar |
+
+## MVPS
+
+| Permiso | Permite |
+| --- | --- |
+| `mvps.read` | Ver tus MVPS, su uso, sus puertos y sus servicios |
+| `mvps.power` | Encender, apagar y reiniciar |
+| `mvps.manage` | Consola, contraseñas, llaves SSH, snapshots, puertos, servicios y reinstalar |
+
+## Cuenta, saldo y comunidad
+
+| Permiso | Permite |
+| --- | --- |
+| `account.read` | Ver tu perfil, tus notificaciones y tus tickets |
+| `account.write` | Cambiar tu nombre, tu foto y tu idioma |
+| `billing.read` | Ver saldo, facturas, planes y precios |
+| `billing.write` | **Gastar** BoxCoins y crédito: crear servidores, comprar, renovar y ampliar |
+| `social.read` | Ver amigos, mensajes y sugerencias |
+| `social.write` | Enviar mensajes, gestionar amigos y votar |
+
+:::warning Dos permisos con los que ir con cuidado
+
+`servers.manage` puede eliminar servidores y `billing.write` gasta tu saldo. Dáselos solo a programas que los necesiten.
+
+:::
+
+## Servidores compartidos contigo
+
+La clave llega hasta donde llegas tú. Si alguien te añadió a su servidor solo para ver la consola, tu clave tampoco podrá tocar los archivos, aunque tenga `servers.files`.

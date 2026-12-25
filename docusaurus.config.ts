@@ -7,7 +7,7 @@ const config: Config = {
   tagline: "Documentación de BoxMine World",
   url: "https://docs.boxmineworld.com",
   baseUrl: "/",
-  favicon: "img/logo.ico",
+  favicon: "img/logo.webp",
   organizationName: "Boxmine World",
   projectName: "docs",
   onBrokenLinks: 'throw',
@@ -28,10 +28,7 @@ const config: Config = {
           sidebarPath: './sidebars.ts',
           editUrl: "https://github.com/BoxMineWorld/docsbox/edit/main/",
         },
-        blog: {
-          showReadingTime: true,
-          editUrl: "https://github.com/BoxMineWorld/docsbox/edit/main/blog/",
-        },
+        blog: false,
         theme: {
           customCss: './src/css/custom.css',
         },
@@ -45,31 +42,39 @@ const config: Config = {
       respectPrefersColorScheme: false,
     },
     navbar: {
-      title: "Boxmine Docs",
+      title: "BoxMine Docs",
       logo: {
         alt: "Boxmine Logo",
-        src: "img/logo.ico",
+        src: "img/logo.webp",
       },
       items: [
         {
-          href: "https://boxmineworld.com",
-          label: "Página web",
+          type: "docSidebar",
+          sidebarId: "guides",
+          label: "Guías",
           position: "left",
         },
         {
-          to: "docs/welcome",
-          activeBasePath: "docs",
-          label: "Documentación",
+          type: "docSidebar",
+          sidebarId: "api",
+          label: "API",
           position: "left",
+        },
+        {
+          href: "https://boxmineworld.com",
+          label: "Ir a BoxMine",
+          position: "right",
         },
         {
           href: "https://github.com/BoxMineWorld",
           label: "GitHub",
+          className: "ico ico-brand-github icon-only",
           position: "right",
         },
         {
           href: "https://discord.com/servers/boxmine-world-host-bot-651776838976143392",
           label: "Discord",
+          className: "ico ico-brand-discord icon-only",
           position: "right",
         },
       ],
@@ -85,8 +90,12 @@ const config: Config = {
               label: "Página web",
             },
             {
-              label: "Documentación",
-              to: "docs/welcome",
+              label: "Guías",
+              to: "/docs/welcome",
+            },
+            {
+              label: "API",
+              to: "/docs/api/introduccion",
             },
           ],
         },
@@ -109,11 +118,12 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © 2023 - ${new Date().getFullYear()} BoxMine World. All rights reserved.`,
+      copyright: `Copyright © 2023 - ${new Date().getFullYear()} BoxMine World. Todos los derechos reservados.`,
     },
     prism: {
       theme: prismThemes.github,
-      darkTheme: prismThemes.oceanicNext,
+      darkTheme: prismThemes.vsDark,
+      additionalLanguages: ['bash', 'powershell', 'json', 'http'],
     }
   } satisfies Preset.ThemeConfig,
 };

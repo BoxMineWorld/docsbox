@@ -1,0 +1,52 @@
+---
+title: Claves
+description: Cómo crear, guardar y anular las claves de la API de BoxMine World.
+sidebar_position: 2
+sidebar_class_name: ico ico-key
+keywords: [API, clave, token, seguridad]
+---
+
+Una clave es una contraseña para tus programas. Empieza por `boxi_`, actúa en tu nombre y solo puede hacer lo que le permitas.
+
+## Crear una clave
+
+1. Entra en [boxmineworld.com/api-keys](https://boxmineworld.com/api-keys), o en la app: **Más → Claves API**.
+2. Pulsa **Nueva clave API** y ponle un nombre que te diga para qué es: «Bot de Discord», «Copias nocturnas».
+3. Elige qué podrá hacer. Hay accesos ya preparados, como «Solo lectura» o «Controlar servidores», y también puedes marcar permisos sueltos.
+4. Elige cuándo caduca.
+5. Copia la clave. **No se vuelve a mostrar:** si la pierdes, borra esa y crea otra.
+
+Puedes tener hasta 25 claves. Usa una por programa: si algo va mal, anulas esa y los demás siguen funcionando.
+
+## Usarla
+
+Va en la cabecera `Authorization` de cada petición:
+
+```http
+Authorization: Bearer boxi_...
+```
+
+## Guardarla bien
+
+- **En una variable de entorno o un `.env`**, y el `.env` fuera de Git.
+- **Nunca en una página web, una app o un repositorio público.** Quien la tenga puede hacer lo mismo que tú con esos permisos.
+- **Con los permisos justos.** Un bot que solo dice si el servidor está encendido no necesita más que `servers.read`.
+
+:::danger Si se filtró
+
+Bórrala enseguida en [boxmineworld.com/api-keys](https://boxmineworld.com/api-keys). Deja de funcionar al momento. También puede anularse a sí misma con [`DELETE /client/api-keys/self`](/docs/api/referencia/cuenta#deleteApiKeysSelf).
+
+:::
+
+## Lo que una clave no puede hacer
+
+Aunque tenga todos los permisos, estas acciones se hacen solo desde la web o la app:
+
+- Crear, ver o borrar otras claves.
+- Cambiar la contraseña o la verificación en dos pasos.
+- Cerrar sesiones, conectar cuentas como Google o Discord, o eliminar tu cuenta.
+- Entrar en el panel de los servidores de juego.
+
+## Claves anteriores a los permisos
+
+Las claves creadas antes de diciembre de 2026 no tenían permisos por área y siguen funcionando con **acceso completo**. Cuando puedas, cámbialas por una nueva con solo lo necesario.

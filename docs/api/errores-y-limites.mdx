@@ -1,0 +1,57 @@
+---
+title: Errores y límites
+description: Qué significa cada error de la API de BoxMine World y cuántas peticiones puedes hacer.
+sidebar_position: 4
+sidebar_class_name: ico ico-alert-triangle
+keywords: [API, errores, límite, 429, 403]
+---
+
+## Errores
+
+Todos tienen la misma forma, y `code` coincide con el estado HTTP:
+
+```json
+{ "code": 404, "message": "Server not found" }
+```
+
+| Estado | Qué pasó | Qué hacer |
+| --- | --- | --- |
+| 400 | Falta un dato o tiene un valor que no vale | Compara tu petición con la [referencia](/docs/api/referencia) |
+| 401 | La clave no existe, está mal copiada o caducó | Revisa la cabecera `Authorization` o crea otra clave |
+| 403 | Falta un permiso, o el recurso no es tuyo | `message` dice cuál de los dos |
+| 404 | La ruta o el recurso no existen | Revisa la dirección y el identificador |
+| 409 | No se puede hacer ahora: ya hay otra acción en marcha | Espera unos segundos y repite |
+| 429 | Demasiadas peticiones | Espera los segundos que diga `Retry-After` |
+| 500, 502 | El nodo no contestó | Repite en un momento. Si sigue, [avísanos en Discord](https://discord.com/servers/boxmine-world-host-bot-651776838976143392) |
+
+## Límite de peticiones
+
+Cada usuario puede hacer **120 peticiones por minuto**, sumando todas sus claves. Las respuestas dicen cuántas te quedan:
+
+| Cabecera | Significado |
+| --- | --- |
+| `X-RateLimit-Limit` | Peticiones por minuto |
+| `X-RateLimit-Remaining` | Las que te quedan |
+| `X-RateLimit-Reset` | Cuándo vuelve a empezar la cuenta, en segundos Unix |
+| `Retry-After` | Segundos que esperar. Solo llega con un 429 |
+
+Para no gastarlas:
+
+- Si quieres seguir la consola o el consumo, usa la [conexión en vivo](/docs/api/tiempo-real) en lugar de preguntar cada segundo.
+- Si vigilas un servidor, con preguntar cada 30 segundos basta.
+
+## Listas por páginas
+
+Las listas largas aceptan `page` y `limit`, y responden con `pagination`:
+
+```json
+{
+  "code": 200,
+  "response": {
+    "servers": [],
+    "pagination": { "page": 1, "limit": 10, "total": 24, "totalPages": 3, "hasNext": true, "hasPrev": false }
+  }
+}
+```
+
+Sigue pidiendo páginas mientras `hasNext` sea `true`.
