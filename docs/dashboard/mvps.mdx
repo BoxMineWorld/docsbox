@@ -1,0 +1,55 @@
+---
+id: mvps
+title: MVPS
+description: Contratar y administrar tu propia máquina virtual
+sidebar_position: 4
+keywords: [MVPS, BoxMine]
+sidebar_class_name: ico ico-server-cog
+---
+
+Una MVPS es una máquina virtual con su sistema operativo: instalas lo que quieras y entras como administrador.
+
+<Shot name="mvps-comprar" alt="Planes de MVPS y resumen del precio" />
+
+## Contratar una
+
+1. Elige el **plan** y el **sistema operativo**.
+2. Decide **cómo vas a entrar**: con llaves SSH, que son lo más seguro, o con contraseña. Si generas las llaves en la página, descarga la privada antes de seguir: no la guardamos.
+3. Si quieres, marca [servicios](#servicios-ya-instalados) para que se instalen solos.
+4. Ponle nombre y paga en dólares. Puedes pagar mes a mes o varios meses de una vez.
+
+## Administrarla
+
+<Shot name="mvps-administrar" alt="Resumen de una MVPS con el procesador, la memoria y sus detalles" />
+
+Arriba tienes siempre la consola, el reinicio y el apagado. Debajo, las secciones:
+
+| Sección | Para qué sirve |
+| --- | --- |
+| Resumen | Procesador, memoria, tráfico del mes y próximo pago |
+| Servicios | Instalar programas con un toque y actualizarlos |
+| Acceso | Cambiar las llaves o la contraseña con la que entras |
+| Red | Ver tu dirección y publicar puertos |
+| Copias | Guardar el estado de la máquina y volver a él |
+| Ampliar | Pedir más recursos o un plan más grande |
+| Ajustes | Reinstalar el sistema o cancelar el servicio |
+
+### Consola
+
+Se abre en el navegador, sin instalar nada. Si la ves en negro, pulsa Enter y aparece el inicio de sesión.
+
+### Red y puertos
+
+<Shot name="mvps-red" alt="Puertos publicados de una MVPS" />
+
+Tu MVPS comparte dirección con otras, así que tienes un **rango de puertos** solo tuyo. Un programa que escucha en uno de ellos ya se ve desde fuera. Si escucha en otro, como el 80, publícalo: eliges el puerto público y el interno.
+
+### Servicios ya instalados
+
+<Shot name="mvps-servicios" alt="Servicios instalados y catálogo de una MVPS" />
+
+WordPress, n8n, Nextcloud, bases de datos y más. Elige uno y te lo dejamos funcionando en uno de tus puertos, con su usuario y su base de datos. Cada ficha dice cuánta memoria y disco necesita. Son para Linux.
+
+## Desde tu código
+
+Encenderla, publicar puertos o hacer copias también se puede con la [API](/docs/api/recetas#manejar-una-mvps).

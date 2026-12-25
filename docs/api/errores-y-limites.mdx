@@ -17,7 +17,7 @@ Todos tienen la misma forma, y `code` coincide con el estado HTTP:
 | Estado | Qué pasó | Qué hacer |
 | --- | --- | --- |
 | 400 | Falta un dato o tiene un valor que no vale | Compara tu petición con la [referencia](/docs/api/referencia) |
-| 401 | La clave no existe, está mal copiada o caducó | Revisa la cabecera `Authorization` o crea otra clave |
+| 401 | La clave no existe, está mal copiada, caducó o es de [antes de los permisos](/docs/api/claves#claves-anteriores-a-los-permisos) | Revisa la cabecera `Authorization` o crea otra clave |
 | 403 | Falta un permiso, o el recurso no es tuyo | `message` dice cuál de los dos |
 | 404 | La ruta o el recurso no existen | Revisa la dirección y el identificador |
 | 409 | No se puede hacer ahora: ya hay otra acción en marcha | Espera unos segundos y repite |

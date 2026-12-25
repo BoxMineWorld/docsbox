@@ -27,6 +27,12 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           editUrl: "https://github.com/BoxMineWorld/docsbox/edit/main/",
+          // The guides of the old website and panel stay at /docs/old.
+          lastVersion: 'current',
+          versions: {
+            current: {label: 'Sistema actual', badge: false},
+            old: {label: 'Sistema anterior', path: 'old', banner: 'unmaintained', noIndex: true},
+          },
         },
         blog: false,
         theme: {
@@ -59,6 +65,10 @@ const config: Config = {
           sidebarId: "api",
           label: "API",
           position: "left",
+        },
+        {
+          type: "docsVersionDropdown",
+          position: "right",
         },
         {
           href: "https://boxmineworld.com",
