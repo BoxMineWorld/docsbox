@@ -1,31 +1,26 @@
 ---
 id: backups
-title: Backups
-description: Apartado de Backups de BoxMine
-sidebar_position: 1
-keywords: [Backups, Boxmine]
+title: Copias de seguridad
+description: Guardar los archivos del servidor y recuperarlos
+sidebar_position: 8
+keywords: [Copias de seguridad, BoxMine]
 sidebar_class_name: ico ico-archive
 ---
 
-## Descripción
+Una copia guarda todos los archivos del servidor tal como están en ese momento.
 
-- Este apartado es uno de los más importantes, en este puedes crear una copia de seguridad de tu servidor por completo.
+<Shot name="copias" alt="Lista de copias de seguridad de un servidor" />
 
-## Imagen de Guía
+Pulsa **Nueva copia de seguridad** y, si quieres, dale un nombre que te diga algo, como `antes-de-actualizar`. Los iconos de cada una son:
 
-<img src='/img/panel/backup.png' alt='Guia Backups' />
+- **Restaurar:** devuelve los archivos a como estaban. Sobrescribe los actuales.
+- **Descargar:** la baja a tu ordenador en `.tar.gz`. Se abre con 7-Zip o WinRAR.
+- **Eliminar:** la borra para siempre.
 
-## Apartados
+El número de copias depende del plan. Si llegas al máximo, borra una antigua.
 
-### Secciones de la página
+Para que se hagan solas, crea una [programación](/docs/panel/schedules).
 
-| Secciones        | Descripcion                  |
-| --------------- | ------------------------------ |
-| `Create Backup` |Al dar click, se abrirá una ventana en la que podremos establecer un nombre para nuestra copia, una lista de los archivos que no queremos que sean respaldados y una opción de bloquear nuestra copia de ser eliminada a menos que nosotros escojamos hacerlo. Una vez que esté todo listo, el servidor comenzará a crearla y en unos momentos estará ahí. Ahora a la derecha de nuestra backup podremos ver que hay tres puntos, al darle click, saldrá un menú y ahí mismo veremos tres opciones. |
-| `Download` | Esta opción nos permite descargar nuestra copia de seguridad a nuestra computadora, el archivo se comprime en un archivo .tcz (WinRAR puede descomprimirlo). |
-| `Restore`    | Esta opción realiza una restauración de la copia de seguridad, es decir, la crea desde el principio agregando posibles nuevos archivos.  |
-| `Lock`  | Esta opción nos permite bloquear nuestra copia de seguridad para que no sea eliminada. |
-
-## Conclusión
-
-- Las copias de seguridad son altamente recomendadas, ya que si el nodo requiere algún reinicio general o mantenimiento, se evita perder archivos en absoluto.
+:::tip
+Descarga de vez en cuando la que más te importe. Una copia fuera de BoxMine te salva hasta de borrar el servidor por error.
+:::

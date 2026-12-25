@@ -1,14 +1,20 @@
 ---
 id: network
-title: Network
-description: Apartado de Network de Boxmine
-sidebar_position: 1
-keywords: [Network, Boxmine]
+title: Red
+description: Puertos, tráfico y cortafuegos
+sidebar_position: 5
+keywords: [Red, BoxMine]
 sidebar_class_name: ico ico-network
 ---
 
-## Imagen de Guia
+<Shot name="red" alt="Tráfico en vivo, puertos y límites de red de un servidor" />
 
-<img src='/img/panel/network.png' alt='Guia Network' />
+- **Monitor:** lo que entra y sale ahora mismo, y el total desde que se encendió.
+- **Asignaciones:** los puertos del servidor. Tu programa tiene que escuchar en el principal, que también recibe en la variable `SERVER_PORT`.
+- **Puerto adicional:** puede costar BoxCoins, y se avisa antes.
+- **Límites de red:** pon un máximo de conexiones o de velocidad si te están saturando. Vacío es ilimitado.
+- **Cortafuegos:** las direcciones que dejas entrar o que bloqueas.
 
-- Este apartado sirve para ver el hostname y el port de nuestro servidor. Que, en palabras más comunes, son la IP y el port.
+## Servidores sin salida a internet
+
+La mayoría de los nodos no publica puertos: son para bots. Si el tuyo es uno de esos, verás el aviso «Este servidor no tiene salida a internet» y el botón «Solicitar salida», que lleva a [pedir el traslado](/docs/panel/move).

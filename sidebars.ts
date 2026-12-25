@@ -12,18 +12,18 @@ const sidebars: SidebarsConfig = {
   guides: [
     "welcome",
     category(
-      "Dashboard",
+      "Cuenta y servicios",
       "layout-dashboard",
       "dashboard",
       "dashboard",
-      "Tu cuenta, tus servidores y tus BoxCoins en boxmineworld.com.",
+      "Tu cuenta, tus BoxCoins y todo lo que puedes contratar en boxmineworld.com.",
     ),
     category(
-      "Panel",
+      "Dentro de un servidor",
       "server-2",
       "panel",
       "panel",
-      "Todo lo que hay dentro de un servidor: consola, archivos, copias y ajustes.",
+      "Cada pestaña de un servidor: consola, archivos, dominios, copias y ajustes.",
     ),
     category(
       "LunaBot (WhatsApp)",

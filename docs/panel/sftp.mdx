@@ -1,27 +1,20 @@
 ---
 id: sftp
 title: SFTP
-description: Apartado del SFTP de Boxmine.
-sidebar_position: 1
-keywords: [SFTP, Boxmine]
+description: Conectar FileZilla o WinSCP a tu servidor
+sidebar_position: 3
+keywords: [SFTP, BoxMine]
 sidebar_class_name: ico ico-lock-access
 ---
 
-## Descripción
+Con SFTP manejas los archivos desde un programa de tu ordenador, como [FileZilla](https://filezilla-project.org) o [WinSCP](https://winscp.net).
 
-- En esta sección podrás modificar algunos datos de tu servidor, así como ver los datos del SFTP, reinstalación, etc. Vayamos por partes.
+<Shot name="sftp" alt="Datos de conexión en los ajustes del servidor" />
 
-## Imagen de Guía
+1. En el servidor, abre **Ajustes** y busca «Detalles SFTP».
+2. Copia la **dirección**, el **usuario** y la **contraseña**.
+3. Pégalos en tu programa. El protocolo es SFTP, no FTP.
 
-<img src='/img/panel/sftp.jpg' alt='Guia SFTP' />
+Si ya tienes un programa instalado, el botón «Abrir» lo inicia con los datos puestos.
 
-## Apartados:
-
-### Secciones
-
-| Apartados        | Descripcion                  |
-| --------------- | ------------------------------ |
-| `SFTP Details` | En Server Address, veremos la dirección del servidor a la que nos tendremos que conectar. Username, es el nombre de usuario que tendremos que usar para podernos conectar al servidor FTP. La contraseña es exactamente la misma que usan para iniciar sesión a la Dashboard de BoxMine. Hay muchos programas para acceder al SFTP, pero recomendamos usar Filezilla ya que es muy fácil de usar, entender y usando esto, se podrán subir absolutamente TODO tipo de archivos, así como carpetas, solamente no hay que subir archivos comprimidos ya que el servidor no tiene la capacidad de descomprimirlos.|
-| `Change Server Details` |En Server Name podemos modificar el nombre de nuestro servidor. Server Description nos da la opción de ponerle una descripción a nuestro servidor. |
-| `Debug Information`    | Aquí simplemente podremos ver en qué nodo y qué tipo de servidor tenemos así como la ID del mismo.  |
-| `Reinstall Server`  | Aquí simplemente podremos ver en qué nodo y qué tipo de servidor tenemos así como la ID del mismo. |
+La contraseña es solo de ese servidor: **no es la de tu cuenta**. Si se la diste a alguien, cámbiala con «Rotar contraseña» y la anterior deja de funcionar.

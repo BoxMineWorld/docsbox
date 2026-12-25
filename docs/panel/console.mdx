@@ -1,43 +1,36 @@
 ---
 id: console
-title: Console
-description: Apartado de la consola de Boxmine
+title: Consola
+description: Encender el servidor, ver qué hace y cuánto gasta
 sidebar_position: 1
-keywords: [Console, Boxmine]
+keywords: [Consola, BoxMine]
 sidebar_class_name: ico ico-terminal-2
 ---
 
-## Descripción
+Es la primera pestaña de cada servidor.
 
-- Si has llegado a este punto, felicidades y bienvenido a BoxMine, ahora permítenos explicarte qué es lo que ves en la página de la consola yendo por partes:
+<Shot name="consola" alt="Consola de un servidor con su consumo, su precio y los botones de energía" />
 
-## Imagen de Guía
+Arriba tienes la CPU, la memoria y el disco que usa ahora, y cuánto lleva encendido. Debajo, lo que cuesta y el próximo cobro.
 
-<img src='/img/panel/console.png' alt='Guia Consola' />
+## Encender y apagar
 
-## Apartados:
+| Botón | Qué hace |
+| --- | --- |
+| Iniciar | Enciende el servidor |
+| Reiniciar | Lo apaga bien y lo vuelve a encender |
+| Detener | Le pide que se cierre y espera a que guarde |
+| Forzar cierre | Lo corta al momento. Úsalo solo si «Detener» no responde: puede perder lo que no haya guardado |
 
-### Principales
+## Leer la consola
 
-| Apartados        | Descripcion                  |
-| --------------- | ------------------------------ |
-| `CPU Load` | Esto se encarga de mostrarte el uso actual del procesador que tiene tu servidor actualmente. Recuerda que tener un bot optimizado siempre es garantía de no hacer que el procesador de tu servidor explote.        |
-| `Uptime` | Este reloj (por así decirlo) indica la cantidad de tiempo exacto que tu servidor ha estado activo desde el último reinicio. |
-| `Memory`    | Esto sirve para que sepas cuánta memoria RAM está usando tu servidor actualmente, recuerda no sobrecargar tu bot de muchísimas cosas o podría presentar lag, crasheos o tiempos prolongados de espera al usar un comando o función.  |
-| `Disk`  | Aquí podrás saber cuál es el límite de espacio en almacenamiento que tienes en tu servidor. Una vez que llegues al límite no podrás instalar más paquetes hasta que liberes espacio o contrates un paquete con mayor capacidad.         |
-| `Network`  | Esto se encarga de indicar el uso de ancho de banda que tu servidor está usando. Recuerda: No uses muchas cosas que necesiten mucho (ancho de banda) ya que es muy seguro que tu bot presente lag y tiempos muy prolongados de espera al usar comandos y funciones.         |
+Aquí sale lo que escribe tu programa. Puedes filtrar por una palabra, copiarlo todo o limpiar la pantalla. Quita «Desplazamiento automático» para leer hacia arriba sin que salte al final.
 
-- Ahora en la parte inferior de lo ya explicado, llegamos a la parte de la consola; ese recuadro grande, es la consola de tu servidor, en ella verás todos y cada uno de los acontecimientos de tu bot o sitio web, ahí sabrás si está teniendo un buen funcionamiento, si hay advertencias, errores, etc. 
-OJO: Es altamente recomendable tener un nivel intermedio de inglés ya que absolutamente todos los registros que aparecen ahí, son en dicho idioma únicamente:
+El cuadro de abajo envía comandos al programa, si los acepta.
 
-### Botones
+## Si no arranca
 
-| Boton        | Descripcion                                                  |
-| ------------------ | ----------------------------------------------------------- |
-| `Botón Start`  | Al dar click, inicias tu bot/sitio web. |
-| `Botón Restart`      | Al dar click, reinicias tu bot/sitio web.            |
-| `Botón Stop` | Al dar click, detienes tu bot/sitio web.         |
-
-## Memo
-
-- Por cuestiones de seguridad, no está permitido que envíes comandos desde tu consola en la mayoria de los casos, existen algunas excepciones con algunos sistemas o bots.
+1. Lee las últimas líneas: casi siempre dicen el archivo y la línea del error.
+2. Si pone que falta un archivo, revisa el nombre del principal en [Inicio](/docs/panel/startup).
+3. Si se cierra solo al llegar al máximo de memoria, el plan se le queda corto.
+4. Si dice que sigue encendido en el panel antiguo, apágalo allí primero. No puede estar en los dos.

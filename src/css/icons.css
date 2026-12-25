@@ -28,8 +28,16 @@
   --ico: url("@tabler/icons/outline/archive.svg");
 }
 
+.ico-arrows-right-left {
+  --ico: url("@tabler/icons/outline/arrows-right-left.svg");
+}
+
 .ico-ban {
   --ico: url("@tabler/icons/outline/ban.svg");
+}
+
+.ico-bell {
+  --ico: url("@tabler/icons/outline/bell.svg");
 }
 
 .ico-bolt {
@@ -38,6 +46,10 @@
 
 .ico-book-2 {
   --ico: url("@tabler/icons/outline/book-2.svg");
+}
+
+.ico-brand-android {
+  --ico: url("@tabler/icons/outline/brand-android.svg");
 }
 
 .ico-brand-discord {
@@ -72,6 +84,10 @@
   --ico: url("@tabler/icons/outline/coin.svg");
 }
 
+.ico-coins {
+  --ico: url("@tabler/icons/outline/coins.svg");
+}
+
 .ico-database {
   --ico: url("@tabler/icons/outline/database.svg");
 }
@@ -90,6 +106,10 @@
 
 .ico-folder {
   --ico: url("@tabler/icons/outline/folder.svg");
+}
+
+.ico-gauge {
+  --ico: url("@tabler/icons/outline/gauge.svg");
 }
 
 .ico-gift {
@@ -132,6 +152,10 @@
   --ico: url("@tabler/icons/outline/message-2.svg");
 }
 
+.ico-message-circle {
+  --ico: url("@tabler/icons/outline/message-circle.svg");
+}
+
 .ico-messages {
   --ico: url("@tabler/icons/outline/messages.svg");
 }
@@ -162,6 +186,10 @@
 
 .ico-server-2 {
   --ico: url("@tabler/icons/outline/server-2.svg");
+}
+
+.ico-server-cog {
+  --ico: url("@tabler/icons/outline/server-cog.svg");
 }
 
 .ico-settings {

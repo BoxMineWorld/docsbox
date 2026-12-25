@@ -1,24 +1,30 @@
 ---
 id: schedules
-title: Schedules
-description: Schedules dentro del panel en BoxMine.
-sidebar_position: 1
-keywords: [Console, Boxmine]
+title: Programaciones
+description: Reinicios, comandos y copias automáticas
+sidebar_position: 9
+keywords: [Programaciones, BoxMine]
 sidebar_class_name: ico ico-calendar-time
 ---
 
-## Descripción
+Haz que el servidor se reinicie, ejecute un comando o guarde una copia a la hora que quieras.
 
-- Este apartado sirve para dejar cosas programadas para que se ejecuten más tarde, tales como reiniciar el bot, instalar, eliminar, editar, etc.
+<Shot name="programaciones" alt="Dos programaciones: un reinicio diario y una copia semanal" />
 
-## Imagen de Guía
+1. Escribe un nombre y la hora, y pulsa **Crear programación**.
+2. Añádele una o varias **tareas**. Se hacen en orden, de arriba a abajo.
 
-<img src='/img/panel/schedule.jpg' alt='Guia Schedule' />
+Con «Pausar» deja de ejecutarse sin borrarla. El icono de reproducir la lanza al momento, para probar.
 
-## Contenido del apartado Schedules:
+## Escribir la hora
 
-### Contenido
+Son cinco casillas: minuto, hora, día del mes, mes y día de la semana. `*` significa «cualquiera».
 
-| Apartado        | Descripcion                  |
-| --------------- | ------------------------------ |
-| `Create Schdeule` | Al hacer click, una ventana se abrirá, en la que podremos crear un nuevo schedule. Schedule name se le da un nombre al mismo. En la parte inferior en donde se pone un nombre, podemos poner una fecha y hora exacta en el que queremos que se ejecute este. Show Cheatsheet muestra una documentación a usar para poder configurar el schedule. Only When Server Is Online al habilitar esta opción, el schedule sólo funcionará si el servidor está encendido. Schedule Enabled esta opción permite ejecutar el schedule automáticamente.|
+| Quiero | Min | Hora | Día | Mes | Sem |
+| --- | --- | --- | --- | --- | --- |
+| Todos los días a las 5:00 | 0 | 5 | * | * | * |
+| Los domingos a las 4:30 | 30 | 4 | * | * | 0 |
+| Cada 6 horas | 0 | */6 | * | * | * |
+| El día 1 de cada mes | 0 | 0 | 1 | * | * |
+
+La hora es la de Europa central (Madrid, Berlín). Réstale o súmale la diferencia con tu país: las 5:00 de Madrid son la 1:00 en Buenos Aires durante el invierno europeo.

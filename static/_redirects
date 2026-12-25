@@ -1,0 +1,11 @@
+# Pages of the old website, now only in the guides of the previous system
+/docs/dashboard/store /docs/dashboard/tienda/ 301
+/docs/dashboard/store/ /docs/dashboard/tienda/ 301
+/docs/dashboard/database /docs/panel/databases/ 301
+/docs/dashboard/database/ /docs/panel/databases/ 301
+/docs/dashboard/donar /docs/old/dashboard/donar/ 301
+/docs/dashboard/donar/ /docs/old/dashboard/donar/ 301
+/docs/dashboard/patreon /docs/old/dashboard/patreon/ 301
+/docs/dashboard/patreon/ /docs/old/dashboard/patreon/ 301
+/docs/api /docs/api/introduccion/ 301
+/docs/api/ /docs/api/introduccion/ 301

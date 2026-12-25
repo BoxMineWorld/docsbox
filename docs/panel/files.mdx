@@ -1,30 +1,25 @@
 ---
 id: files
-title: Files
-description: Apartado de la sección Files dentro de nuestro panel en Boxmine.
-sidebar_position: 1
-keywords: [Files, Boxmine]
+title: Archivos
+description: Subir, editar y organizar los archivos desde el navegador
+sidebar_position: 2
+keywords: [Archivos, BoxMine]
 sidebar_class_name: ico ico-folder
 ---
 
-## Descripción
+Un explorador y un editor de código en la misma página.
 
-- En el apartado de files puedes subir TODOS los archivos que necesites para tu bot/sitio web. Esta es una opción alterna a otra que se explicará en otro apartado de esta guía.
+<Shot name="archivos" alt="Explorador de archivos a la izquierda y un archivo de código abierto a la derecha" />
 
-## Imagen de Guía
+- **Abrir y editar:** toca un archivo de texto. Guarda con el botón «Save» o con Ctrl + S.
+- **Subir:** arrástralos a la lista o usa el icono de subir.
+- **Crear, renombrar, mover y borrar:** con los iconos de arriba o los tres puntos de cada archivo.
+- **Comprimidos:** sube un `.zip` o `.tar.gz` y descomprímelo aquí. Es la forma más rápida de subir muchos archivos.
 
-<img src='/img/panel/files.jpg' alt='Guia Files' />
+Los cambios en el código se aplican al [reiniciar](/docs/panel/console).
 
-## Apartados:
+:::warning
+Borrar no tiene papelera. Antes de un cambio grande, haz una [copia de seguridad](/docs/panel/backups).
+:::
 
-### Secciones de la página
-
-| Apartados        | Descripcion                  |
-| --------------- | ------------------------------ |
-| `Create Directory` | Al dar click, se nos abre una pequeña ventana en la que podemos crear carpetas y subcarpetas dentro de los archivos internos en nuestro servidor, ejemplo: home/container/carpetanueva1/carpetanueva2/ |
-| `Upload File` | Al dar click aquí, te permite subir archivos desde tu computadora a tu servidor. |
-| `New File`    | Al dar click, se nos abre un pequeño editor de texto en el cual nos permitirá crear un archivo nuevo, puedes elegir distintos formatos que se ajusten a tus necesidades, desde un .txt hasta un JavaScript. Es casi como usar Visual Studio Code, pero dentro de tu mismo panel de control.  |
-
-- Ahora debajo de lo ya explicado, si subiste archivos o los creaste los encontrarás todos y cada uno con sus respectivas carpetas (al menos los que estén dentro de carpetas).
-
-- Debes tomar en cuenta que si descargaste un bot comprimido en un archivo .rar (por ejemplo) no funcionará, lo que debes hacer es extraer dicho archivo e ir subiendo cada carpeta y archivo con su respectivo orden, es recomendable hacerlo poco a poco para no saturar el servidor principal y provocar que todo se quede congelado. Otra cosa a tomar en cuenta es que no se pueden subir carpetas al servidor, se deben crear manualmente e ir subiendo sus respectivos archivos, es un proceso algo tedioso, pero si requieres un proceso más sencillo para subir tus archivos, te recomendamos que te dirijas a nuestra <a href='https://docs.boxmineworld.com/docs/panel/sftp'>guía de uso del SFTP</a>.
+Para mover carpetas grandes desde tu ordenador es mejor [SFTP](/docs/panel/sftp).
