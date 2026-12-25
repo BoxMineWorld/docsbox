@@ -92,6 +92,19 @@ h3 {
 
 .navbar {
   border-bottom: 1px solid var(--box-line);
+}
+
+/* On a layer of its own: on the bar it would lock the mobile menu, a fixed panel, inside the bar. */
+/* The page must not show through the open menu. */
+.navbar-sidebar {
+  background: var(--ifm-background-color);
+}
+
+.navbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   backdrop-filter: blur(14px);
 }
 
@@ -262,6 +275,38 @@ h3 {
 .markdown img {
   border: 1px solid var(--box-line);
   border-radius: 0.8rem;
+}
+
+.shot {
+  display: block;
+  margin-block: 1.25rem;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 600px) {
+  .shot img {
+    width: min(100%, 17rem);
+    margin-inline: auto;
+  }
+}
+
+/* Phone screenshots side by side; they scroll sideways when they do not fit. */
+.phones {
+  display: flex;
+  gap: 0.9rem;
+  margin-block: 1.5rem;
+  overflow-x: auto;
+}
+
+.phones p {
+  flex: 1 0 9.5rem;
+  max-width: 13rem;
+  margin: 0;
 }
 
 .markdown code {
