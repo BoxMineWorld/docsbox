@@ -16352,7 +16352,7 @@
     },
     "responses": {
       "Unauthorized": {
-        "description": "La clave no existe, está mal escrita o caducó",
+        "description": "La clave no existe, está mal escrita, caducó o fue retirada",
         "content": {
           "application/json": {
             "schema": {
