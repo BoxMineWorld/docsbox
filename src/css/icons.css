@@ -1,0 +1,205 @@
+/* Tabler icons for the menus, which take a class name but no component. */
+.ico > .menu__link::before,
+.ico > .menu__list-item-collapsible > .menu__link::before,
+.navbar .ico::before {
+  content: "";
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-right: 0.6rem;
+  background: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
+}
+
+.ico-activity {
+  --ico: url("@tabler/icons/outline/activity.svg");
+}
+
+.ico-alert-triangle {
+  --ico: url("@tabler/icons/outline/alert-triangle.svg");
+}
+
+.ico-api {
+  --ico: url("@tabler/icons/outline/api.svg");
+}
+
+.ico-archive {
+  --ico: url("@tabler/icons/outline/archive.svg");
+}
+
+.ico-ban {
+  --ico: url("@tabler/icons/outline/ban.svg");
+}
+
+.ico-bolt {
+  --ico: url("@tabler/icons/outline/bolt.svg");
+}
+
+.ico-book-2 {
+  --ico: url("@tabler/icons/outline/book-2.svg");
+}
+
+.ico-brand-discord {
+  --ico: url("@tabler/icons/outline/brand-discord.svg");
+}
+
+.ico-brand-github {
+  --ico: url("@tabler/icons/outline/brand-github.svg");
+}
+
+.ico-brand-whatsapp {
+  --ico: url("@tabler/icons/outline/brand-whatsapp.svg");
+}
+
+.ico-bulb {
+  --ico: url("@tabler/icons/outline/bulb.svg");
+}
+
+.ico-calendar-time {
+  --ico: url("@tabler/icons/outline/calendar-time.svg");
+}
+
+.ico-chef-hat {
+  --ico: url("@tabler/icons/outline/chef-hat.svg");
+}
+
+.ico-cloud-computing {
+  --ico: url("@tabler/icons/outline/cloud-computing.svg");
+}
+
+.ico-coin {
+  --ico: url("@tabler/icons/outline/coin.svg");
+}
+
+.ico-database {
+  --ico: url("@tabler/icons/outline/database.svg");
+}
+
+.ico-device-gamepad-2 {
+  --ico: url("@tabler/icons/outline/device-gamepad-2.svg");
+}
+
+.ico-download {
+  --ico: url("@tabler/icons/outline/download.svg");
+}
+
+.ico-files {
+  --ico: url("@tabler/icons/outline/files.svg");
+}
+
+.ico-folder {
+  --ico: url("@tabler/icons/outline/folder.svg");
+}
+
+.ico-gift {
+  --ico: url("@tabler/icons/outline/gift.svg");
+}
+
+.ico-heart-handshake {
+  --ico: url("@tabler/icons/outline/heart-handshake.svg");
+}
+
+.ico-home-2 {
+  --ico: url("@tabler/icons/outline/home-2.svg");
+}
+
+.ico-id-badge-2 {
+  --ico: url("@tabler/icons/outline/id-badge-2.svg");
+}
+
+.ico-key {
+  --ico: url("@tabler/icons/outline/key.svg");
+}
+
+.ico-layout-dashboard {
+  --ico: url("@tabler/icons/outline/layout-dashboard.svg");
+}
+
+.ico-list-search {
+  --ico: url("@tabler/icons/outline/list-search.svg");
+}
+
+.ico-lock-access {
+  --ico: url("@tabler/icons/outline/lock-access.svg");
+}
+
+.ico-menu-2 {
+  --ico: url("@tabler/icons/outline/menu-2.svg");
+}
+
+.ico-message-2 {
+  --ico: url("@tabler/icons/outline/message-2.svg");
+}
+
+.ico-messages {
+  --ico: url("@tabler/icons/outline/messages.svg");
+}
+
+.ico-network {
+  --ico: url("@tabler/icons/outline/network.svg");
+}
+
+.ico-photo {
+  --ico: url("@tabler/icons/outline/photo.svg");
+}
+
+.ico-puzzle {
+  --ico: url("@tabler/icons/outline/puzzle.svg");
+}
+
+.ico-refresh {
+  --ico: url("@tabler/icons/outline/refresh.svg");
+}
+
+.ico-robot {
+  --ico: url("@tabler/icons/outline/robot.svg");
+}
+
+.ico-rocket {
+  --ico: url("@tabler/icons/outline/rocket.svg");
+}
+
+.ico-server-2 {
+  --ico: url("@tabler/icons/outline/server-2.svg");
+}
+
+.ico-settings {
+  --ico: url("@tabler/icons/outline/settings.svg");
+}
+
+.ico-shield-lock {
+  --ico: url("@tabler/icons/outline/shield-lock.svg");
+}
+
+.ico-shopping-cart {
+  --ico: url("@tabler/icons/outline/shopping-cart.svg");
+}
+
+.ico-stack-2 {
+  --ico: url("@tabler/icons/outline/stack-2.svg");
+}
+
+.ico-terminal-2 {
+  --ico: url("@tabler/icons/outline/terminal-2.svg");
+}
+
+.ico-user-circle {
+  --ico: url("@tabler/icons/outline/user-circle.svg");
+}
+
+.ico-users {
+  --ico: url("@tabler/icons/outline/users.svg");
+}
+
+.ico-variable {
+  --ico: url("@tabler/icons/outline/variable.svg");
+}
+
+.ico-wallet {
+  --ico: url("@tabler/icons/outline/wallet.svg");
+}
+
+.ico-world {
+  --ico: url("@tabler/icons/outline/world.svg");
+}

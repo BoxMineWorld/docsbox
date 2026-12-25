@@ -1,0 +1,10 @@
+{
+  "label": "Referencia",
+  "position": 7,
+  "className": "ico ico-list-search",
+  "collapsed": false,
+  "link": {
+    "type": "doc",
+    "id": "api/referencia/index"
+  }
+}

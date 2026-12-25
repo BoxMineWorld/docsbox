@@ -1,0 +1,371 @@
+---
+title: Recetas
+description: Código listo para copiar para encender servidores, hacer copias, subir plugins y manejar tus MVPS con la API de BoxMine World.
+sidebar_position: 6
+sidebar_class_name: ico ico-chef-hat
+keywords: [API, ejemplos, bot de Discord, copias, GitHub Actions]
+---
+
+Ejemplos completos para copiar. Todos usan dos variables de entorno: `BOXMINE_KEY`, con tu clave, y `SERVER_ID`, con el identificador del servidor (lo da `GET /client/servers`).
+
+## Un cliente pequeño
+
+Guarda este archivo junto a tus scripts. Pone la clave en cada petición, espera cuando llegas al límite y convierte los errores en excepciones. Las demás recetas lo usan.
+
+<Tabs groupId="lenguaje">
+<TabItem value="js" label="JavaScript">
+
+```js title="boxmine.mjs"
+export async function boxmine(method, path, body) {
+  const res = await fetch(`https://api.boxmineworld.com/client${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${process.env.BOXMINE_KEY}`,
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    body: body && JSON.stringify(body),
+  });
+  if (res.status === 429) {
+    await sleep(Number(res.headers.get("retry-after") ?? 5) * 1000);
+    return boxmine(method, path, body);
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(`${res.status}: ${data.message}`);
+  return data.response;
+}
+
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="boxmine.py"
+# pip install requests
+import os, time
+import requests
+
+def boxmine(method, path, body=None):
+    res = requests.request(
+        method,
+        f"https://api.boxmineworld.com/client{path}",
+        headers={"Authorization": f"Bearer {os.environ['BOXMINE_KEY']}"},
+        json=body,
+    )
+    if res.status_code == 429:
+        time.sleep(int(res.headers.get("Retry-After", 5)))
+        return boxmine(method, path, body)
+    data = res.json()
+    if not res.ok:
+        raise RuntimeError(f"{res.status_code}: {data['message']}")
+    return data.get("response")
+```
+
+</TabItem>
+</Tabs>
+
+## Encender y esperar a que arranque
+
+Permisos: `servers.read` y `servers.power`.
+
+<Tabs groupId="lenguaje">
+<TabItem value="js" label="JavaScript">
+
+```js title="encender.mjs"
+import { boxmine, sleep } from "./boxmine.mjs";
+
+const server = `/servers/${process.env.SERVER_ID}`;
+
+await boxmine("POST", `${server}/power`, { action: "start" });
+
+for (let i = 0; i < 30; i++) {
+  const { running } = await boxmine("GET", `${server}/status`);
+  if (running) {
+    console.log("Encendido");
+    process.exit();
+  }
+  await sleep(2000);
+}
+console.error("No arrancó en un minuto: mira la consola");
+process.exit(1);
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="encender.py"
+import os, sys, time
+from boxmine import boxmine
+
+server = f"/servers/{os.environ['SERVER_ID']}"
+
+boxmine("POST", f"{server}/power", {"action": "start"})
+
+for _ in range(30):
+    if boxmine("GET", f"{server}/status")["running"]:
+        print("Encendido")
+        sys.exit()
+    time.sleep(2)
+
+sys.exit("No arrancó en un minuto: mira la consola")
+```
+
+</TabItem>
+</Tabs>
+
+Para apagarlo manda `stop`, que deja guardar la partida antes de cerrar. Usa `kill` solo si se quedó colgado. Apagar y reiniciar pueden tardar medio minuto en responder: la API espera a que el servidor cierre.
+
+## Volver a encenderlo si se cae
+
+Permisos: `servers.read` y `servers.power`. Déjalo corriendo en otra máquina: si se apaga la que vigila, no vigila nadie.
+
+<Tabs groupId="lenguaje">
+<TabItem value="js" label="JavaScript">
+
+```js title="vigilante.mjs"
+import { boxmine, sleep } from "./boxmine.mjs";
+
+const server = `/servers/${process.env.SERVER_ID}`;
+
+while (true) {
+  try {
+    const { running } = await boxmine("GET", `${server}/status`);
+    if (!running) {
+      console.log(new Date().toISOString(), "Estaba apagado: lo enciendo");
+      await boxmine("POST", `${server}/power`, { action: "start" });
+    }
+  } catch (error) {
+    console.error(error.message);
+  }
+  await sleep(30_000);
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="vigilante.py"
+import os, time
+from boxmine import boxmine
+
+server = f"/servers/{os.environ['SERVER_ID']}"
+
+while True:
+    try:
+        if not boxmine("GET", f"{server}/status")["running"]:
+            print(time.strftime("%H:%M:%S"), "Estaba apagado: lo enciendo")
+            boxmine("POST", f"{server}/power", {"action": "start"})
+    except Exception as error:
+        print(error)
+    time.sleep(30)
+```
+
+</TabItem>
+</Tabs>
+
+## Hacer una copia y descargarla
+
+Permisos: `servers.read`, `servers.manage` y `servers.files`.
+
+<Tabs groupId="lenguaje">
+<TabItem value="js" label="JavaScript">
+
+```js title="copia.mjs"
+import { writeFile } from "node:fs/promises";
+import { boxmine, sleep } from "./boxmine.mjs";
+
+const backups = `/servers/${process.env.SERVER_ID}/backups`;
+const { id } = await boxmine("POST", backups, { name: `copia-${Date.now()}` });
+
+let done = false;
+while (!done) {
+  await sleep(5000);
+  const { backups: list } = await boxmine("GET", backups);
+  done = list.find((backup) => backup.id === id)?.completed;
+}
+
+const { filename, content } = await boxmine("GET", `${backups}/${id}/download`);
+await writeFile(filename, Buffer.from(content, "base64"));
+console.log("Guardada en", filename);
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="copia.py"
+import base64, os, time
+from boxmine import boxmine
+
+backups = f"/servers/{os.environ['SERVER_ID']}/backups"
+new = boxmine("POST", backups, {"name": f"copia-{int(time.time())}"})
+
+done = False
+while not done:
+    time.sleep(5)
+    done = any(b["id"] == new["id"] and b["completed"] for b in boxmine("GET", backups)["backups"])
+
+file = boxmine("GET", f"{backups}/{new['id']}/download")
+with open(file["filename"], "wb") as f:
+    f.write(base64.b64decode(file["content"]))
+print("Guardada en", file["filename"])
+```
+
+</TabItem>
+</Tabs>
+
+Tu plan limita cuántas copias guardas. Si ya no caben, borra una antigua con `DELETE /client/servers/{id}/backups/{backupId}`.
+
+## Cambiar una línea de un archivo
+
+Permisos: `servers.read`, `servers.power` y `servers.files`.
+
+<Tabs groupId="lenguaje">
+<TabItem value="js" label="JavaScript">
+
+```js title="motd.mjs"
+import { boxmine } from "./boxmine.mjs";
+
+const server = `/servers/${process.env.SERVER_ID}`;
+const path = "/server.properties";
+
+const { content } = await boxmine("GET", `${server}/files/contents?path=${path}`);
+await boxmine("PUT", `${server}/files/contents`, {
+  path,
+  content: content.replace(/^motd=.*$/m, "motd=Evento a las 20:00"),
+});
+await boxmine("POST", `${server}/power`, { action: "restart" });
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="motd.py"
+import os, re
+from boxmine import boxmine
+
+server = f"/servers/{os.environ['SERVER_ID']}"
+path = "/server.properties"
+
+content = boxmine("GET", f"{server}/files/contents?path={path}")["content"]
+content = re.sub(r"(?m)^motd=.*$", "motd=Evento a las 20:00", content)
+boxmine("PUT", f"{server}/files/contents", {"path": path, "content": content})
+boxmine("POST", f"{server}/power", {"action": "restart"})
+```
+
+</TabItem>
+</Tabs>
+
+## Subir tu plugin en cada versión
+
+Este flujo de GitHub Actions compila el plugin al publicar una versión, lo sube y reinicia el servidor. Guarda la clave y el identificador en **Settings → Secrets and variables → Actions**. Permisos: `servers.files` y `servers.power`.
+
+```yaml title=".github/workflows/publicar.yml"
+name: Publicar en BoxMine
+on:
+  release:
+    types: [published]
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      SERVER: https://api.boxmineworld.com/client/servers/${{ secrets.SERVER_ID }}
+      AUTH: "Authorization: Bearer ${{ secrets.BOXMINE_KEY }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: ./gradlew build
+      - name: Subir y reiniciar
+        run: |
+          jar=$(ls build/libs/*.jar | head -1)
+          base64 -w0 "$jar" | jq -Rs '{path: "/plugins/MiPlugin.jar", content: .}' > cuerpo.json
+          curl --fail-with-body -X POST "$SERVER/files/upload" \
+            -H "$AUTH" -H "Content-Type: application/json" -d @cuerpo.json
+          curl --fail-with-body -X POST "$SERVER/power" \
+            -H "$AUTH" -H "Content-Type: application/json" -d '{"action":"restart"}'
+```
+
+## Manejar una MVPS
+
+Permisos: `mvps.read`, `mvps.power` y `mvps.manage`. Este ejemplo guarda un snapshot de cada MVPS encendida y después la reinicia.
+
+<Tabs groupId="lenguaje">
+<TabItem value="js" label="JavaScript">
+
+```js title="mvps.mjs"
+import { boxmine } from "./boxmine.mjs";
+
+const { services } = await boxmine("GET", "/mvps");
+
+for (const { id, name, status } of services) {
+  if (status !== "active") continue;
+  await boxmine("POST", `/mvps/${id}/snapshots`, { name: `antes-${Date.now()}` });
+  await boxmine("POST", `/mvps/${id}/power`, { action: "reboot" });
+  console.log("Reiniciada:", name);
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="mvps.py"
+import time
+from boxmine import boxmine
+
+for mvps in boxmine("GET", "/mvps")["services"]:
+    if mvps["status"] != "active":
+        continue
+    boxmine("POST", f"/mvps/{mvps['id']}/snapshots", {"name": f"antes-{int(time.time())}"})
+    boxmine("POST", f"/mvps/{mvps['id']}/power", {"action": "reboot"})
+    print("Reiniciada:", mvps["name"])
+```
+
+</TabItem>
+</Tabs>
+
+## Un bot de Discord que enciende el servidor
+
+Un comando `/servidor` con tres opciones: estado, encender y apagar. Permisos de la clave: `servers.read` y `servers.power`.
+
+```js title="bot.mjs"
+// npm install discord.js
+import { Client, Events, GatewayIntentBits, PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
+import { boxmine } from "./boxmine.mjs";
+
+const server = `/servers/${process.env.SERVER_ID}`;
+const command = new SlashCommandBuilder()
+  .setName("servidor")
+  .setDescription("Controla el servidor de BoxMine")
+  // Solo lo ve quien administra el servidor de Discord.
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .addSubcommand((sub) => sub.setName("estado").setDescription("¿Está encendido?"))
+  .addSubcommand((sub) => sub.setName("encender").setDescription("Lo enciende"))
+  .addSubcommand((sub) => sub.setName("apagar").setDescription("Lo apaga"));
+
+const bot = new Client({ intents: [GatewayIntentBits.Guilds] });
+bot.once(Events.ClientReady, () => bot.application.commands.set([command]));
+
+bot.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isChatInputCommand()) return;
+  await interaction.deferReply();
+  try {
+    const option = interaction.options.getSubcommand();
+    if (option === "estado") {
+      const { running } = await boxmine("GET", `${server}/status`);
+      await interaction.editReply(running ? "🟢 Encendido" : "🔴 Apagado");
+      return;
+    }
+    await boxmine("POST", `${server}/power`, { action: option === "encender" ? "start" : "stop" });
+    await interaction.editReply(option === "encender" ? "Encendiendo…" : "Apagando…");
+  } catch (error) {
+    await interaction.editReply(`No se pudo: ${error.message}`);
+  }
+});
+
+bot.login(process.env.DISCORD_TOKEN);
+```
+
+¿No tienes dónde dejarlo encendido? Un servidor de BoxMine con Node.js sirve para esto.
