@@ -14222,7 +14222,7 @@
           "Social"
         ],
         "summary": "Leer mensajes",
-        "description": "`before` y `after` son identificadores de mensaje, para avanzar por páginas.",
+        "description": "`before` y `after` son identificadores de mensaje, para avanzar por páginas. Los chats van cifrados de extremo a extremo: `content` solo lo pueden abrir la web y la app de los dos, así que con una clave de API no se pueden leer ni enviar mensajes.",
         "x-scope": "social.read",
         "security": [
           {
@@ -14255,152 +14255,6 @@
             }
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Correcto",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooMany"
-          }
-        }
-      },
-      "post": {
-        "operationId": "postSocialFriendsUserIdMessages",
-        "tags": [
-          "Social"
-        ],
-        "summary": "Enviar un mensaje",
-        "x-scope": "social.write",
-        "security": [
-          {
-            "apiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "content": {
-                    "type": "string"
-                  },
-                  "replyTo": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "content"
-                ]
-              },
-              "example": {
-                "content": "¡Hola!"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Correcto",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooMany"
-          }
-        }
-      }
-    },
-    "/client/social/friends/{userId}/media": {
-      "post": {
-        "operationId": "postSocialFriendsUserIdMedia",
-        "tags": [
-          "Social"
-        ],
-        "summary": "Enviar una imagen, un audio o un archivo",
-        "description": "`content` va en base64, hasta 10 MB. `kind` es `image`, `video`, `audio` o `file`.",
-        "x-scope": "social.write",
-        "security": [
-          {
-            "apiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string"
-                  },
-                  "content": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "durationMs": {
-                    "type": "number"
-                  },
-                  "replyTo": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "kind",
-                  "content"
-                ]
-              },
-              "example": {
-                "kind": "image",
-                "content": "data:image/png;base64,iVBORw0KGgo..."
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Correcto",
@@ -14510,13 +14364,14 @@
         }
       }
     },
-    "/client/social/friends/{userId}/forward": {
-      "post": {
-        "operationId": "postSocialFriendsUserIdForward",
+    "/client/social/friends/{userId}/timer": {
+      "put": {
+        "operationId": "putSocialFriendsUserIdTimer",
         "tags": [
           "Social"
         ],
-        "summary": "Reenviar mensajes a un amigo",
+        "summary": "Activar los mensajes temporales",
+        "description": "Cuánto duran los siguientes mensajes del chat, para los dos: 3600, 86400, 604800 o 7776000 segundos. Con 0 se desactivan.",
         "x-scope": "social.write",
         "security": [
           {
@@ -14540,25 +14395,62 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
+                  "seconds": {
+                    "type": "number"
                   }
                 },
                 "required": [
-                  "ids"
+                  "seconds"
                 ]
               },
               "example": {
-                "ids": [
-                  "0b1c2d3e-0000-4000-8000-000000000090"
-                ]
+                "seconds": 86400
               }
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSocialFriendsUserIdTimer",
+        "tags": [
+          "Social"
+        ],
+        "summary": "Borrar ya los mensajes temporales, para los dos",
+        "x-scope": "social.write",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Correcto",
@@ -14724,77 +14616,6 @@
       }
     },
     "/client/social/friends/{userId}/messages/{messageId}": {
-      "patch": {
-        "operationId": "patchSocialFriendsUserIdMessagesMessageId",
-        "tags": [
-          "Social"
-        ],
-        "summary": "Editar un mensaje tuyo",
-        "x-scope": "social.write",
-        "security": [
-          {
-            "apiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "messageId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "content": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "content"
-                ]
-              },
-              "example": {
-                "content": "¡Hola a todos!"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Correcto",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooMany"
-          }
-        }
-      },
       "delete": {
         "operationId": "deleteSocialFriendsUserIdMessagesMessageId",
         "tags": [
