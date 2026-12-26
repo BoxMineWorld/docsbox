@@ -46,19 +46,9 @@ Amigos y mensajes directos.
 
 ## Leer mensajes {#getSocialFriendsUserIdMessages}
 
-`before` y `after` son identificadores de mensaje, para avanzar por páginas.
+`before` y `after` son identificadores de mensaje, para avanzar por páginas. Los chats van cifrados de extremo a extremo: `content` solo lo pueden abrir la web y la app de los dos, así que con una clave de API no se pueden leer ni enviar mensajes.
 
 <Endpoint {...{"method":"get","path":"/client/social/friends/{userId}/messages","scope":"social.read","params":[{"name":"userId","in":"path","type":"string","required":true},{"name":"before","in":"query","type":"string","required":false},{"name":"after","in":"query","type":"string","required":false}],"fields":[],"status":200,"response":"…"}} />
-
-## Enviar un mensaje {#postSocialFriendsUserIdMessages}
-
-<Endpoint {...{"method":"post","path":"/client/social/friends/{userId}/messages","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[{"name":"content","type":"string","required":true},{"name":"replyTo","type":"string","required":false}],"body":{"content":"¡Hola!"},"status":200,"response":"…"}} />
-
-## Enviar una imagen, un audio o un archivo {#postSocialFriendsUserIdMedia}
-
-`content` va en base64, hasta 10 MB. `kind` es `image`, `video`, `audio` o `file`.
-
-<Endpoint {...{"method":"post","path":"/client/social/friends/{userId}/media","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[{"name":"kind","type":"string","required":true},{"name":"content","type":"string","required":true},{"name":"name","type":"string","required":false},{"name":"durationMs","type":"number","required":false},{"name":"replyTo","type":"string","required":false}],"body":{"kind":"image","content":"data:image/png;base64,iVBORw0KGgo..."},"status":200,"response":"…"}} />
 
 ## Marcar la conversación como leída {#postSocialFriendsUserIdRead}
 
@@ -68,9 +58,15 @@ Amigos y mensajes directos.
 
 <Endpoint {...{"method":"post","path":"/client/social/friends/{userId}/typing","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":"…"}} />
 
-## Reenviar mensajes a un amigo {#postSocialFriendsUserIdForward}
+## Activar los mensajes temporales {#putSocialFriendsUserIdTimer}
 
-<Endpoint {...{"method":"post","path":"/client/social/friends/{userId}/forward","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[{"name":"ids","type":"string[]","required":true}],"body":{"ids":["0b1c2d3e-0000-4000-8000-000000000090"]},"status":200,"response":"…"}} />
+Cuánto duran los siguientes mensajes del chat, para los dos: 3600, 86400, 604800 o 7776000 segundos. Con 0 se desactivan.
+
+<Endpoint {...{"method":"put","path":"/client/social/friends/{userId}/timer","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[{"name":"seconds","type":"number","required":true}],"body":{"seconds":86400},"status":200,"response":"…"}} />
+
+## Borrar ya los mensajes temporales, para los dos {#deleteSocialFriendsUserIdTimer}
+
+<Endpoint {...{"method":"delete","path":"/client/social/friends/{userId}/timer","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":"…"}} />
 
 ## Borrar mensajes solo para ti {#postSocialFriendsUserIdHide}
 
@@ -79,10 +75,6 @@ Amigos y mensajes directos.
 ## Reaccionar a un mensaje {#postSocialFriendsUserIdMessagesMessageIdReaction}
 
 <Endpoint {...{"method":"post","path":"/client/social/friends/{userId}/messages/{messageId}/reaction","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true},{"name":"messageId","in":"path","type":"string","required":true}],"fields":[{"name":"emoji","type":"string","required":true}],"body":{"emoji":"👍"},"status":200,"response":"…"}} />
-
-## Editar un mensaje tuyo {#patchSocialFriendsUserIdMessagesMessageId}
-
-<Endpoint {...{"method":"patch","path":"/client/social/friends/{userId}/messages/{messageId}","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true},{"name":"messageId","in":"path","type":"string","required":true}],"fields":[{"name":"content","type":"string","required":true}],"body":{"content":"¡Hola a todos!"},"status":200,"response":"…"}} />
 
 ## Borrar un mensaje tuyo para los dos {#deleteSocialFriendsUserIdMessagesMessageId}
 
