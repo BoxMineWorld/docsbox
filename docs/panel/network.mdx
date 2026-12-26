@@ -1,19 +1,48 @@
 ---
 id: network
 title: Red
-description: Puertos, tráfico y cortafuegos
+description: Si tu puerto funciona, tráfico y quién puede entrar
 sidebar_position: 5
 keywords: [Red, BoxMine]
 sidebar_class_name: ico ico-network
 ---
 
-<Shot name="red" alt="Tráfico en vivo, puertos y límites de red de un servidor" />
+<Shot name="red" alt="Estado del puerto, tráfico en vivo, puertos y direcciones que pueden entrar" />
 
+- **Estado:** dice si se puede entrar a tu servidor y, si no, qué cambiar. Al lado está la dirección para copiar.
 - **Monitor:** lo que entra y sale ahora mismo, y el total desde que se encendió.
-- **Asignaciones:** los puertos del servidor. Tu programa tiene que escuchar en el principal, que también recibe en la variable `SERVER_PORT`.
-- **Puerto adicional:** puede costar BoxCoins, y se avisa antes.
-- **Límites de red:** pon un máximo de conexiones o de velocidad si te están saturando. Vacío es ilimitado.
-- **Cortafuegos:** las direcciones que dejas entrar o que bloqueas.
+- **Puertos:** los del servidor y si tu programa responde en cada uno. Si tu plan incluye más, aquí los pides y ves lo que cuestan.
+- **Quién puede entrar:** las direcciones que dejas pasar o que bloqueas, y los límites de conexiones.
+
+## Tu puerto
+
+Tu programa tiene que escuchar en el puerto principal y en la dirección `0.0.0.0`. El número te llega en la variable `SERVER_PORT`:
+
+```js
+app.listen(process.env.SERVER_PORT, "0.0.0.0");
+```
+
+Si el servidor todavía no tiene puerto, lo recibe la próxima vez que lo enciendas.
+
+| Lo que dice | Qué hacer |
+| --- | --- |
+| Tu puerto funciona | Nada |
+| Tu programa usa otro puerto | Haz que use `SERVER_PORT` y reinicia |
+| Tu programa solo se oye a sí mismo | Escucha en `127.0.0.1` o `localhost`: cámbialo por `0.0.0.0` |
+| Tu puerto está abierto, pero nadie responde | Espera a que termine de arrancar. Si sigue igual, mira la [consola](/docs/panel/console) |
+| Tu puerto no se abre a internet | El fallo es nuestro: [avísanos en Discord](https://discord.com/servers/boxmine-world-host-bot-651776838976143392) |
+| Falta reiniciar | El puerto es nuevo: reinicia para abrirlo |
+
+## Quién puede entrar
+
+Se aplica al guardar, sin reiniciar, en tus puertos y en tus [dominios](/docs/panel/proxy).
+
+- **Solo dejar entrar a:** con una dirección o más, el resto se queda fuera. Vacío, entra cualquiera.
+- **Bloquear a:** no entran, y se corta lo que tuvieran abierto en tus puertos.
+- **Conexiones a la vez:** entre todos los visitantes. En dominios, 512 como mucho, y cada visitante un cuarto del total.
+- **Conexiones por segundo de cada visitante:** en dominios cuenta peticiones, 200 como mucho.
+
+Puedes escribir una IP (`1.2.3.4`) o un rango (`1.2.3.0/24`). Las IPv6 solo cuentan en dominios.
 
 ## Servidores sin salida a internet
 
