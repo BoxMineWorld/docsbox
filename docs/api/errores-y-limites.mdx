@@ -21,7 +21,7 @@ Todos tienen la misma forma, y `code` coincide con el estado HTTP:
 | 403 | Falta un permiso, o el recurso no es tuyo | `message` dice cuál de los dos |
 | 404 | La ruta o el recurso no existen | Revisa la dirección y el identificador |
 | 409 | No se puede hacer ahora: ya hay otra acción en marcha | Espera unos segundos y repite |
-| 429 | Demasiadas peticiones | Espera los segundos que diga `Retry-After` |
+| 429 | Demasiadas peticiones, o un límite propio de esa acción, como los [cambios de egg](/docs/panel/egg#límite-por-semana) | Espera los segundos que diga `Retry-After`. Si no viene, lee `message` y no repitas |
 | 500, 502 | El nodo no contestó | Repite en un momento. Si sigue, [avísanos en Discord](https://discord.com/servers/boxmine-world-host-bot-651776838976143392) |
 
 ## Límite de peticiones
