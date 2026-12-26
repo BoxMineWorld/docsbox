@@ -20,7 +20,7 @@ Incluye los que otros comparten contigo. Con `category=owned` salen solo los tuy
 
 ## Crear un servidor {#postServers}
 
-Gasta BoxCoins según el plan. Los identificadores salen de `GET /client/store/products`.
+Gasta BoxCoins según el plan. Los identificadores salen de `GET /client/store/products`. Responde en cuanto el servidor queda guardado: sus archivos se instalan después. Mira `installing` en `GET /client/servers` para saber cuándo acaba, e `installPending` para saber si hay que reintentarlo con `POST /client/servers/:id/reinstall`.
 
 <Endpoint {...{"method":"post","path":"/client/servers","scope":"billing.write","params":[],"fields":[{"name":"productId","type":"string","required":true},{"name":"cycleId","type":"string","required":true},{"name":"nodeId","type":"string","required":true},{"name":"eggId","type":"string","required":true},{"name":"name","type":"string","required":true},{"name":"extraPorts","type":"number","required":false},{"name":"extraPortIds","type":"string[]","required":false}],"body":{"name":"Survival","productId":"0b1c2d3e-0000-4000-8000-000000000030","cycleId":"0b1c2d3e-0000-4000-8000-000000000020","nodeId":"0b1c2d3e-0000-4000-8000-0000000000aa","eggId":"0b1c2d3e-0000-4000-8000-0000000000bb"},"status":201,"response":{"code":201,"response":{"id":"string"}}}} />
 

@@ -1603,7 +1603,7 @@
           "Servidores"
         ],
         "summary": "Crear un servidor",
-        "description": "Gasta BoxCoins según el plan. Los identificadores salen de `GET /client/store/products`.",
+        "description": "Gasta BoxCoins según el plan. Los identificadores salen de `GET /client/store/products`. Responde en cuanto el servidor queda guardado: sus archivos se instalan después. Mira `installing` en `GET /client/servers` para saber cuándo acaba, e `installPending` para saber si hay que reintentarlo con `POST /client/servers/:id/reinstall`.",
         "x-scope": "billing.write",
         "security": [
           {
