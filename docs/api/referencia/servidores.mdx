@@ -20,7 +20,7 @@ Incluye los que otros comparten contigo. Con `category=owned` salen solo los tuy
 
 ## Crear un servidor {#postServers}
 
-Gasta BoxCoins según el plan. Los identificadores salen de `GET /client/store/products`.
+Gasta BoxCoins según el plan. Los identificadores salen de `GET /client/store/products`. Responde en cuanto el servidor queda guardado: sus archivos se instalan después. Mira `installing` en `GET /client/servers` para saber cuándo acaba, e `installPending` para saber si hay que reintentarlo con `POST /client/servers/:id/reinstall`.
 
 <Endpoint {...{"method":"post","path":"/client/servers","scope":"billing.write","params":[],"fields":[{"name":"productId","type":"string","required":true},{"name":"cycleId","type":"string","required":true},{"name":"nodeId","type":"string","required":true},{"name":"eggId","type":"string","required":true},{"name":"name","type":"string","required":true},{"name":"extraPorts","type":"number","required":false},{"name":"extraPortIds","type":"string[]","required":false}],"body":{"name":"Survival","productId":"0b1c2d3e-0000-4000-8000-000000000030","cycleId":"0b1c2d3e-0000-4000-8000-000000000020","nodeId":"0b1c2d3e-0000-4000-8000-0000000000aa","eggId":"0b1c2d3e-0000-4000-8000-0000000000bb"},"status":201,"response":{"code":201,"response":{"id":"string"}}}} />
 
@@ -85,6 +85,28 @@ La anterior deja de servir. La nueva viene en la respuesta.
 Vuelve a ejecutar el instalador. Haz una copia antes: puede sobrescribir archivos.
 
 <Endpoint {...{"method":"post","path":"/client/servers/{id}/reinstall","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"message":"string"}}} />
+
+## Ver el egg y a cuáles puedes cambiar {#getServersIdEgg}
+
+`left` son los cambios que te quedan de los `perWeek` de los últimos siete días, y `nextAt` cuándo tendrás otro. `busy` dice por qué no se puede cambiar ahora mismo: `suspended`, `moving` o `installing`. `request` es tu última solicitud al equipo.
+
+<Endpoint {...{"method":"get","path":"/client/servers/{id}/egg","scope":"servers.read","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":{"egg":{"id":"string","name":"string"},"eggs":[{"id":"string","name":"string","description":"string"}],"perWeek":"number","left":"number","nextAt":"string","busy":"string","request":{"id":"string","eggId":"string","eggName":"string","note":"string","status":"string","adminNote":"string","createdAt":"string","resolvedAt":"string"}}}}} />
+
+## Cambiar el egg {#postServersIdEgg}
+
+Apaga el servidor, le pone el egg con su imagen, su comando de inicio y sus variables por defecto, y ejecuta su instalador. Tus archivos se quedan, aunque el instalador puede sobrescribir alguno: haz una copia antes. La petición termina cuando el servidor se ha apagado, que puede tardar un minuto. Con los cambios de la semana agotados responde 429.
+
+<Endpoint {...{"method":"post","path":"/client/servers/{id}/egg","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[{"name":"eggId","type":"string","required":true}],"body":{"eggId":"0b1c2d3e-0000-4000-8000-0000000000ee"},"status":200,"response":{"code":200,"response":{"installing":"boolean"}}}} />
+
+## Pedir un cambio de egg al equipo {#postServersIdEggRequest}
+
+Solo cuando ya no te quedan cambios esta semana. Hay una solicitud a la vez; si se aprueba, el servidor se apaga y se cambia en ese momento.
+
+<Endpoint {...{"method":"post","path":"/client/servers/{id}/egg/request","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[{"name":"eggId","type":"string","required":true},{"name":"note","type":"string","required":false}],"body":{"eggId":"0b1c2d3e-0000-4000-8000-0000000000ee","note":"Migro mi bot a Python"},"status":201,"response":{"code":201,"response":{"id":"string"}}}} />
+
+## Cancelar la solicitud de cambio de egg {#deleteServersIdEggRequest}
+
+<Endpoint {...{"method":"delete","path":"/client/servers/{id}/egg/request","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"message":"string"}}} />
 
 ## Ver el historial de acciones {#getServersIdActivity}
 

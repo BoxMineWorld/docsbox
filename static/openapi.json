@@ -307,6 +307,9 @@
                             "type": "string"
                           }
                         },
+                        "staffLocked": {
+                          "type": "boolean"
+                        },
                         "roleRequires2FA": {
                           "type": "boolean"
                         },
@@ -357,6 +360,7 @@
                         "createdAt",
                         "updatedAt",
                         "permissions",
+                        "staffLocked",
                         "roleRequires2FA",
                         "impersonation"
                       ]
@@ -1599,7 +1603,7 @@
           "Servidores"
         ],
         "summary": "Crear un servidor",
-        "description": "Gasta BoxCoins según el plan. Los identificadores salen de `GET /client/store/products`.",
+        "description": "Gasta BoxCoins según el plan. Los identificadores salen de `GET /client/store/products`. Responde en cuanto el servidor queda guardado: sus archivos se instalan después. Mira `installing` en `GET /client/servers` para saber cuándo acaba, e `installPending` para saber si hay que reintentarlo con `POST /client/servers/:id/reinstall`.",
         "x-scope": "billing.write",
         "security": [
           {
@@ -2573,6 +2577,461 @@
         ],
         "summary": "Reinstalar",
         "description": "Vuelve a ejecutar el instalador. Haz una copia antes: puede sobrescribir archivos.",
+        "x-scope": "servers.manage",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 200,
+                      "type": "number"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/client/servers/{id}/egg": {
+      "get": {
+        "operationId": "getServersIdEgg",
+        "tags": [
+          "Servidores"
+        ],
+        "summary": "Ver el egg y a cuáles puedes cambiar",
+        "description": "`left` son los cambios que te quedan de los `perWeek` de los últimos siete días, y `nextAt` cuándo tendrás otro. `busy` dice por qué no se puede cambiar ahora mismo: `suspended`, `moving` o `installing`. `request` es tu última solicitud al equipo.",
+        "x-scope": "servers.read",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 200,
+                      "type": "number"
+                    },
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "egg": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "eggs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "description"
+                            ]
+                          }
+                        },
+                        "perWeek": {
+                          "type": "number"
+                        },
+                        "left": {
+                          "type": "number"
+                        },
+                        "nextAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "busy": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "request": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "eggId": {
+                                  "type": "string"
+                                },
+                                "eggName": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "adminNote": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "createdAt": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "resolvedAt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "eggId",
+                                "eggName",
+                                "note",
+                                "status",
+                                "adminNote",
+                                "createdAt",
+                                "resolvedAt"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "egg",
+                        "eggs",
+                        "perWeek",
+                        "left",
+                        "nextAt",
+                        "busy",
+                        "request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "response"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postServersIdEgg",
+        "tags": [
+          "Servidores"
+        ],
+        "summary": "Cambiar el egg",
+        "description": "Apaga el servidor, le pone el egg con su imagen, su comando de inicio y sus variables por defecto, y ejecuta su instalador. Tus archivos se quedan, aunque el instalador puede sobrescribir alguno: haz una copia antes. La petición termina cuando el servidor se ha apagado, que puede tardar un minuto. Con los cambios de la semana agotados responde 429.",
+        "x-scope": "servers.manage",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "eggId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "eggId"
+                ]
+              },
+              "example": {
+                "eggId": "0b1c2d3e-0000-4000-8000-0000000000ee"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 200,
+                      "type": "number"
+                    },
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "installing": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "installing"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "response"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/client/servers/{id}/egg/request": {
+      "post": {
+        "operationId": "postServersIdEggRequest",
+        "tags": [
+          "Servidores"
+        ],
+        "summary": "Pedir un cambio de egg al equipo",
+        "description": "Solo cuando ya no te quedan cambios esta semana. Hay una solicitud a la vez; si se aprueba, el servidor se apaga y se cambia en ese momento.",
+        "x-scope": "servers.manage",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "eggId": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "eggId"
+                ]
+              },
+              "example": {
+                "eggId": "0b1c2d3e-0000-4000-8000-0000000000ee",
+                "note": "Migro mi bot a Python"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 201,
+                      "type": "number"
+                    },
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "response"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteServersIdEggRequest",
+        "tags": [
+          "Servidores"
+        ],
+        "summary": "Cancelar la solicitud de cambio de egg",
         "x-scope": "servers.manage",
         "security": [
           {
@@ -6190,7 +6649,8 @@
         "tags": [
           "Red y dominios"
         ],
-        "summary": "Ver puertos y límites de tráfico",
+        "summary": "Ver puertos, límites de tráfico y si se llega a tu programa",
+        "description": "`status.state` dice qué se detecta: `ok` (algo responde en tu puerto), `unreachable` (responde, pero no se llega desde internet: avísanos), `silent` (nada escucha todavía), `local_only` (tu programa escucha solo en 127.0.0.1: usa 0.0.0.0), `other_port` (escucha en `status.port` y no en el tuyo), `restart` (reinicia para abrir el puerto), `offline`, `no_port` (lo recibe al encender), `no_ports_left`, `no_exit` (su nodo no abre puertos) o `unknown` (el nodo no respondió).",
         "x-scope": "servers.read",
         "security": [
           {
@@ -6231,12 +6691,6 @@
                             "maxRequestsPerSecond": {
                               "type": "number"
                             },
-                            "maxBandwidthMb": {
-                              "type": "number"
-                            },
-                            "rateLimitBurst": {
-                              "type": "number"
-                            },
                             "allowedIps": {
                               "type": "array",
                               "items": {
@@ -6249,6 +6703,92 @@
                                 "type": "string"
                               }
                             }
+                          }
+                        },
+                        "limits": {
+                          "type": "object",
+                          "properties": {
+                            "maxConnections": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "maxRequestsPerSecond": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "maxConnections",
+                            "maxRequestsPerSecond"
+                          ]
+                        },
+                        "exit": {
+                          "type": "boolean"
+                        },
+                        "host": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string"
+                            },
+                            "port": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "port"
+                          ]
+                        },
+                        "listening": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "port": {
+                                "type": "number"
+                              },
+                              "protocol": {
+                                "type": "string"
+                              },
+                              "local": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "port",
+                              "protocol",
+                              "local"
+                            ]
                           }
                         },
                         "allocations": {
@@ -6264,19 +6804,73 @@
                               },
                               "isPrimary": {
                                 "type": "boolean"
+                              },
+                              "open": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "listening": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "port",
-                              "isPrimary"
+                              "isPrimary",
+                              "open",
+                              "listening"
                             ]
                           }
+                        },
+                        "extraPorts": {
+                          "type": "object",
+                          "properties": {
+                            "limit": {
+                              "type": "number"
+                            },
+                            "left": {
+                              "type": "number"
+                            },
+                            "price": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "limit",
+                            "left",
+                            "price"
+                          ]
                         }
                       },
                       "required": [
                         "networkSettings",
-                        "allocations"
+                        "limits",
+                        "exit",
+                        "host",
+                        "status",
+                        "listening",
+                        "allocations",
+                        "extraPorts"
                       ]
                     }
                   },
@@ -6305,7 +6899,7 @@
           "Red y dominios"
         ],
         "summary": "Cambiar los límites de tráfico",
-        "description": "Reemplaza todos los límites: manda también los que quieras conservar. El plan pone el máximo de cada uno.",
+        "description": "Reemplaza todos los límites: manda también los que quieras conservar. Se aplican al momento en los puertos y en los dominios; con el servidor apagado (`applied: false`), al encenderlo. Las listas admiten hasta 50 direcciones IPv4 o IPv6, también rangos como `203.0.113.0/24`; con alguna en `allowedIps`, solo entran esas. El plan puede poner el máximo de cada límite.",
         "x-scope": "servers.manage",
         "security": [
           {
@@ -6338,12 +6932,6 @@
                       "maxRequestsPerSecond": {
                         "type": "number"
                       },
-                      "maxBandwidthMb": {
-                        "type": "number"
-                      },
-                      "rateLimitBurst": {
-                        "type": "number"
-                      },
                       "allowedIps": {
                         "type": "array",
                         "items": {
@@ -6366,6 +6954,7 @@
               "example": {
                 "settings": {
                   "maxConnections": 100,
+                  "maxRequestsPerSecond": 20,
                   "blockedIps": [
                     "203.0.113.10"
                   ]
@@ -6388,11 +6977,23 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "applied"
+                      ]
                     }
                   },
                   "required": [
                     "code",
-                    "message"
+                    "message",
+                    "response"
                   ]
                 }
               }
@@ -6417,7 +7018,7 @@
           "Red y dominios"
         ],
         "summary": "Añadir un puerto",
-        "description": "Asigna el puerto libre más barato del nodo. Puede gastar BoxCoins.",
+        "description": "Asigna el puerto en venta más barato del nodo y gasta BoxCoins. Solo con planes que admiten varios puertos, en un nodo que los abre.",
         "x-scope": "billing.write",
         "security": [
           {
@@ -6477,6 +7078,7 @@
           "Red y dominios"
         ],
         "summary": "Quitar un puerto",
+        "description": "Con el servidor apagado. El principal no se puede quitar.",
         "x-scope": "servers.manage",
         "security": [
           {

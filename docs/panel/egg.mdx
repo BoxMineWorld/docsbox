@@ -1,0 +1,40 @@
+---
+id: egg
+title: Cambiar de egg
+description: Pasar tu servidor a otro lenguaje o programa, desde el panel o por la API
+sidebar_position: 4.5
+keywords: [Egg, Lenguaje, Cambiar, NodeJS, Python, Rust, BoxMine]
+sidebar_class_name: ico ico-refresh
+---
+
+El egg es el tipo de servidor: NodeJS, Python, Rust… Puedes cambiarlo sin crear otro servidor. Solo puede el dueño.
+
+<Shot name="egg" alt="Egg actual del servidor y los eggs a los que se puede cambiar" />
+
+1. Haz una [copia de seguridad](/docs/panel/backups).
+2. Abre la pestaña **Egg** y elige el nuevo.
+3. Pulsa **Cambiar egg** y confirma.
+
+## Qué pasa al cambiarlo
+
+- El servidor se apaga y se instala el egg nuevo. Cuando termine, enciéndelo.
+- **Tus archivos se quedan.** La instalación puede pisar alguno, por eso la copia. Borra los que ya no uses.
+- La imagen y las [variables de inicio](/docs/panel/startup) vuelven a los valores del egg nuevo.
+- Los puertos, los dominios, las bases de datos y las copias siguen igual.
+
+## Límite por semana
+
+Puedes hacer **2 cambios cada 7 días** en cada servidor. La página dice cuántos te quedan y cuándo se libera el próximo.
+
+Si los gastaste, elige el egg, cuéntanos el motivo y pulsa **Pedir el cambio**. El equipo lo revisa y te llega un aviso: si lo acepta, se cambia en ese momento, y si no, te dice por qué. Mientras tanto puedes cancelar la solicitud.
+
+## Desde la API
+
+Con una [clave](/docs/api/claves) que tenga `servers.read` y `servers.manage`, y con el mismo límite. Hay un [ejemplo listo para copiar](/docs/api/recetas#cambiar-de-egg).
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /client/servers/{id}/egg` | El egg actual, los que puedes poner y los cambios que te quedan |
+| `POST /client/servers/{id}/egg` | Lo cambia |
+| `POST /client/servers/{id}/egg/request` | Lo pide al equipo cuando no te quedan cambios |
+| `DELETE /client/servers/{id}/egg/request` | Cancela la solicitud |

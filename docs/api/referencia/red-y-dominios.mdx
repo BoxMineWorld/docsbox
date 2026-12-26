@@ -12,23 +12,27 @@ import Endpoint from "@site/src/components/api/Endpoint";
 
 Puertos, límites de tráfico y dominios de un servidor.
 
-## Ver puertos y límites de tráfico {#getServersIdNetwork}
+## Ver puertos, límites de tráfico y si se llega a tu programa {#getServersIdNetwork}
 
-<Endpoint {...{"method":"get","path":"/client/servers/{id}/network","scope":"servers.read","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":{"networkSettings":{"maxConnections":"number","maxRequestsPerSecond":"number","maxBandwidthMb":"number","rateLimitBurst":"number","allowedIps":["string"],"blockedIps":["string"]},"allocations":[{"id":"string","port":"number","isPrimary":"boolean"}]}}}} />
+`status.state` dice qué se detecta: `ok` (algo responde en tu puerto), `unreachable` (responde, pero no se llega desde internet: avísanos), `silent` (nada escucha todavía), `local_only` (tu programa escucha solo en 127.0.0.1: usa 0.0.0.0), `other_port` (escucha en `status.port` y no en el tuyo), `restart` (reinicia para abrir el puerto), `offline`, `no_port` (lo recibe al encender), `no_ports_left`, `no_exit` (su nodo no abre puertos) o `unknown` (el nodo no respondió).
+
+<Endpoint {...{"method":"get","path":"/client/servers/{id}/network","scope":"servers.read","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":{"networkSettings":{"maxConnections":"number","maxRequestsPerSecond":"number","allowedIps":["string"],"blockedIps":["string"]},"limits":{"maxConnections":"number","maxRequestsPerSecond":"number"},"exit":"boolean","host":"string","status":{"state":"string","port":"number"},"listening":[{"port":"number","protocol":"string","local":"boolean"}],"allocations":[{"id":"string","port":"number","isPrimary":"boolean","open":"boolean","listening":"boolean"}],"extraPorts":{"limit":"number","left":"number","price":"number"}}}}} />
 
 ## Cambiar los límites de tráfico {#putServersIdNetwork}
 
-Reemplaza todos los límites: manda también los que quieras conservar. El plan pone el máximo de cada uno.
+Reemplaza todos los límites: manda también los que quieras conservar. Se aplican al momento en los puertos y en los dominios; con el servidor apagado (`applied: false`), al encenderlo. Las listas admiten hasta 50 direcciones IPv4 o IPv6, también rangos como `203.0.113.0/24`; con alguna en `allowedIps`, solo entran esas. El plan puede poner el máximo de cada límite.
 
-<Endpoint {...{"method":"put","path":"/client/servers/{id}/network","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[{"name":"settings","type":"object","required":true},{"name":"settings.maxConnections","type":"number","required":false},{"name":"settings.maxRequestsPerSecond","type":"number","required":false},{"name":"settings.maxBandwidthMb","type":"number","required":false},{"name":"settings.rateLimitBurst","type":"number","required":false},{"name":"settings.allowedIps","type":"string[]","required":false},{"name":"settings.blockedIps","type":"string[]","required":false}],"body":{"settings":{"maxConnections":100,"blockedIps":["203.0.113.10"]}},"status":200,"response":{"code":200,"message":"string"}}} />
+<Endpoint {...{"method":"put","path":"/client/servers/{id}/network","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[{"name":"settings","type":"object","required":true},{"name":"settings.maxConnections","type":"number","required":false},{"name":"settings.maxRequestsPerSecond","type":"number","required":false},{"name":"settings.allowedIps","type":"string[]","required":false},{"name":"settings.blockedIps","type":"string[]","required":false}],"body":{"settings":{"maxConnections":100,"maxRequestsPerSecond":20,"blockedIps":["203.0.113.10"]}},"status":200,"response":{"code":200,"message":"string","response":{"applied":"boolean"}}}} />
 
 ## Añadir un puerto {#postServersIdNetworkAllocations}
 
-Asigna el puerto libre más barato del nodo. Puede gastar BoxCoins.
+Asigna el puerto en venta más barato del nodo y gasta BoxCoins. Solo con planes que admiten varios puertos, en un nodo que los abre.
 
 <Endpoint {...{"method":"post","path":"/client/servers/{id}/network/allocations","scope":"billing.write","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"message":"string"}}} />
 
 ## Quitar un puerto {#deleteServersIdNetworkAllocationsPortId}
+
+Con el servidor apagado. El principal no se puede quitar.
 
 <Endpoint {...{"method":"delete","path":"/client/servers/{id}/network/allocations/{portId}","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true},{"name":"portId","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"message":"string"}}} />
 

@@ -25,8 +25,9 @@ export async function boxmine(method, path, body) {
     },
     body: body && JSON.stringify(body),
   });
-  if (res.status === 429) {
-    await sleep(Number(res.headers.get("retry-after") ?? 5) * 1000);
+  const wait = res.headers.get("retry-after");
+  if (res.status === 429 && wait) {
+    await sleep(Number(wait) * 1000);
     return boxmine(method, path, body);
   }
   const data = await res.json();
@@ -52,8 +53,8 @@ def boxmine(method, path, body=None):
         headers={"Authorization": f"Bearer {os.environ['BOXMINE_KEY']}"},
         json=body,
     )
-    if res.status_code == 429:
-        time.sleep(int(res.headers.get("Retry-After", 5)))
+    if res.status_code == 429 and "Retry-After" in res.headers:
+        time.sleep(int(res.headers["Retry-After"]))
         return boxmine(method, path, body)
     data = res.json()
     if not res.ok:
@@ -254,6 +255,57 @@ boxmine("POST", f"{server}/power", {"action": "restart"})
 
 </TabItem>
 </Tabs>
+
+## Cambiar de egg
+
+Permisos: `servers.read` y `servers.manage`. Son [2 cambios cada 7 días](/docs/panel/egg#límite-por-semana) en cada servidor. Si no queda ninguno, el ejemplo se lo pide al equipo.
+
+<Tabs groupId="lenguaje">
+<TabItem value="js" label="JavaScript">
+
+```js title="egg.mjs"
+import { boxmine } from "./boxmine.mjs";
+
+const url = `/servers/${process.env.SERVER_ID}/egg`;
+const { eggs, left } = await boxmine("GET", url);
+
+const egg = eggs.find(({ name }) => name === process.argv[2]);
+if (!egg) {
+  console.log("Puedes elegir:", eggs.map(({ name }) => name).join(", "));
+} else if (left > 0) {
+  await boxmine("POST", url, { eggId: egg.id });
+  console.log("Instalando", egg.name);
+} else {
+  await boxmine("POST", `${url}/request`, { eggId: egg.id, note: "Lo pide mi script" });
+  console.log("Sin cambios esta semana: queda pedido al equipo");
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="egg.py"
+import os, sys
+from boxmine import boxmine
+
+url = f"/servers/{os.environ['SERVER_ID']}/egg"
+state = boxmine("GET", url)
+
+egg = next((e for e in state["eggs"] if e["name"] == " ".join(sys.argv[1:])), None)
+if not egg:
+    print("Puedes elegir:", ", ".join(e["name"] for e in state["eggs"]))
+elif state["left"] > 0:
+    boxmine("POST", url, {"eggId": egg["id"]})
+    print("Instalando", egg["name"])
+else:
+    boxmine("POST", f"{url}/request", {"eggId": egg["id"], "note": "Lo pide mi script"})
+    print("Sin cambios esta semana: queda pedido al equipo")
+```
+
+</TabItem>
+</Tabs>
+
+Úsalo con el nombre del egg, por ejemplo `node egg.mjs "NodeJS Avanzado"`. Sin nombre, enseña los que puedes elegir. El servidor se apaga para instalarlo y tus archivos se quedan.
 
 ## Subir tu plugin en cada versión
 
