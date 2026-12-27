@@ -69,7 +69,7 @@
     },
     {
       "name": "Social",
-      "description": "Amigos y mensajes directos."
+      "description": "Amigos, grupos y mensajes."
     },
     {
       "name": "Comunidad",
@@ -14658,122 +14658,6 @@
         }
       }
     },
-    "/client/social/friends/{userId}": {
-      "post": {
-        "operationId": "postSocialFriendsUserId",
-        "tags": [
-          "Social"
-        ],
-        "summary": "Enviar una solicitud",
-        "x-scope": "social.write",
-        "security": [
-          {
-            "apiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Correcto",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "const": 200,
-                      "type": "number"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooMany"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteSocialFriendsUserId",
-        "tags": [
-          "Social"
-        ],
-        "summary": "Eliminar un amigo",
-        "x-scope": "social.write",
-        "security": [
-          {
-            "apiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Correcto",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "const": 200,
-                      "type": "number"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooMany"
-          }
-        }
-      }
-    },
     "/client/social/friends/{userId}/accept": {
       "post": {
         "operationId": "postSocialFriendsUserIdAccept",
@@ -14892,6 +14776,65 @@
         }
       }
     },
+    "/client/social/friends/{userId}": {
+      "delete": {
+        "operationId": "deleteSocialFriendsUserId",
+        "tags": [
+          "Social"
+        ],
+        "summary": "Eliminar un amigo",
+        "x-scope": "social.write",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 200,
+                      "type": "number"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
     "/client/social/conversations": {
       "get": {
         "operationId": "getSocialConversations",
@@ -14899,6 +14842,104 @@
           "Social"
         ],
         "summary": "Listar conversaciones",
+        "description": "`conversations` son los chats con tus amigos y `groups`, tus grupos e invitaciones.",
+        "x-scope": "social.read",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/client/social/groups/{groupId}/messages": {
+      "get": {
+        "operationId": "getSocialGroupsGroupIdMessages",
+        "tags": [
+          "Social"
+        ],
+        "summary": "Leer mensajes de un grupo",
+        "description": "Quién escribió y cuándo, desde que entraste. Los grupos también van cifrados de extremo a extremo: con una clave de API no se puede leer lo que dicen ni escribir en ellos.",
+        "x-scope": "social.read",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/client/social/privacy": {
+      "get": {
+        "operationId": "getSocialPrivacy",
+        "tags": [
+          "Social"
+        ],
+        "summary": "Ver tu privacidad y a quién has bloqueado",
+        "description": "Solo se cambia desde la web o la app.",
         "x-scope": "social.read",
         "security": [
           {
