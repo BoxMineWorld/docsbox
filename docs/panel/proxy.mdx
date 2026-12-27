@@ -27,7 +27,23 @@ Tarda un par de minutos en responder.
 2. En la web donde lo compraste, crea el registro **CNAME** que te muestra la página y espera unos minutos.
 3. Escríbelo aquí y pulsa **Añadir dominio**.
 
-Para usar `https`, pasa el dominio por Cloudflare con la nube naranja activada y el modo SSL en «Completo».
+## El certificado para https
+
+Un subdominio de BoxMine ya lleva su certificado. En un dominio tuyo se crea al añadirlo y se renueva solo.
+
+Debajo de cada dominio propio verás en qué estado está el suyo:
+
+| Qué dice | Qué hacer |
+|---|---|
+| **Creando el certificado…** | Espera, suele tardar menos de un minuto |
+| **Certificado propio hasta el…** | Nada. Con **Crear de nuevo** puedes pedir otro, uno al día |
+| **Sin certificado propio** | Pulsa **Crear certificado** |
+| **El dominio todavía no apunta a ningún sitio** | Revisa el registro CNAME, espera unos minutos y pulsa **Crear certificado** |
+| **El dominio no llega a este servidor** | El registro apunta a otro sitio. Corrígelo y pulsa **Crear certificado** |
+
+Si un intento falla, hay que esperar 15 minutos para el siguiente.
+
+**Con Cloudflare** también funciona: con la nube naranja activada, tus visitantes ven el certificado de Cloudflare. Pon el modo SSL en «Completo», o en «Completo (estricto)» cuando el dominio ya tenga el suyo.
 
 ## Si no carga
 

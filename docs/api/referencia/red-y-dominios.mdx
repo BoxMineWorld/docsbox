@@ -42,13 +42,19 @@ Con el servidor apagado. El principal no se puede quitar.
 
 ## Listar los dominios del servidor {#getServersIdProxy}
 
-<Endpoint {...{"method":"get","path":"/client/servers/{id}/proxy","scope":"servers.read","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":{"enabled":"boolean","host":"string","serverPort":"number","limit":"number","proxies":[{"id":"string","domain":"string","mode":"string","protocol":"string","internalPortVar":"string","internalPort":"number","status":"string","createdAt":"string"}]}}}} />
+<Endpoint {...{"method":"get","path":"/client/servers/{id}/proxy","scope":"servers.read","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":{"enabled":"boolean","host":"string","serverPort":"number","limit":"number","proxies":[{"id":"string","domain":"string","mode":"string","protocol":"string","internalPortVar":"string","internalPort":"number","status":"string","createdAt":"string","certificate":{"expiresAt":"string","issuing":"boolean","error":"string"}}]}}}} />
 
 ## Conectar un dominio o un subdominio {#postServersIdProxy}
 
 Con `mode: "shared"` creas un subdominio de BoxMine (`subdomain` y `sharedDomainId`). Con `mode: "custom"` usas tu propio `domain`, que debe apuntar al nodo. Solo funciona en nodos con proxy, como Nodo Web.
 
 <Endpoint {...{"method":"post","path":"/client/servers/{id}/proxy","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[{"name":"mode","type":"string","required":true},{"name":"domain","type":"string","required":false},{"name":"subdomain","type":"string","required":false},{"name":"sharedDomainId","type":"string","required":false},{"name":"internalPortVar","type":"string","required":true},{"name":"protocol","type":"string","required":false}],"body":{"mode":"shared","subdomain":"miweb","sharedDomainId":"0b1c2d3e-0000-4000-8000-000000000040","internalPortVar":"SERVER_PORT"},"status":201,"response":{"code":201,"response":{"id":"string","domain":"string"}}}} />
+
+## Crear el certificado de un dominio propio {#postServersIdProxyProxyIdCertificate}
+
+Pide a Let's Encrypt un certificado para el dominio, o uno nuevo si ya tiene. Responde enseguida: el resultado sale en `certificate` al listar los dominios. Se renueva solo. Devuelve 409 si el dominio no apunta al nodo, si ya se hizo uno hoy o si acaba de fallar.
+
+<Endpoint {...{"method":"post","path":"/client/servers/{id}/proxy/{proxyId}/certificate","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true},{"name":"proxyId","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"message":"string"}}} />
 
 ## Desconectar un dominio {#deleteServersIdProxyProxyId}
 

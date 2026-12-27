@@ -7305,6 +7305,47 @@
                               "createdAt": {
                                 "type": "string",
                                 "format": "date"
+                              },
+                              "certificate": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "expiresAt": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "issuing": {
+                                        "type": "boolean"
+                                      },
+                                      "error": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "expiresAt",
+                                      "issuing",
+                                      "error"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -7315,7 +7356,8 @@
                               "internalPortVar",
                               "internalPort",
                               "status",
-                              "createdAt"
+                              "createdAt",
+                              "certificate"
                             ]
                           }
                         }
@@ -7442,6 +7484,74 @@
                   "required": [
                     "code",
                     "response"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/client/servers/{id}/proxy/{proxyId}/certificate": {
+      "post": {
+        "operationId": "postServersIdProxyProxyIdCertificate",
+        "tags": [
+          "Red y dominios"
+        ],
+        "summary": "Crear el certificado de un dominio propio",
+        "description": "Pide a Let's Encrypt un certificado para el dominio, o uno nuevo si ya tiene. Responde enseguida: el resultado sale en `certificate` al listar los dominios. Se renueva solo. Devuelve 409 si el dominio no apunta al nodo, si ya se hizo uno hoy o si acaba de fallar.",
+        "x-scope": "servers.manage",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "proxyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 200,
+                      "type": "number"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
                   ]
                 }
               }
