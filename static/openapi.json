@@ -12610,6 +12610,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -14658,6 +14674,42 @@
         }
       }
     },
+    "/client/social/users/me/preview": {
+      "get": {
+        "operationId": "getSocialUsersMePreview",
+        "tags": [
+          "Social"
+        ],
+        "summary": "Ver tu perfil como vista previa",
+        "description": "Cómo se ve tu perfil desde fuera: bio, enlaces sociales, insignias y si está privado.",
+        "x-scope": "social.read",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
     "/client/social/friends/{userId}/accept": {
       "post": {
         "operationId": "postSocialFriendsUserIdAccept",
@@ -14878,7 +14930,7 @@
           "Social"
         ],
         "summary": "Leer mensajes de un grupo",
-        "description": "Quién escribió y cuándo, desde que entraste. Los grupos también van cifrados de extremo a extremo: con una clave de API no se puede leer lo que dicen ni escribir en ellos.",
+        "description": "Quién escribió y cuándo, desde que entraste. Los grupos también se guardan cifrados: con una clave de API no se puede leer lo que dicen ni escribir en ellos.",
         "x-scope": "social.read",
         "security": [
           {
@@ -14975,7 +15027,7 @@
           "Social"
         ],
         "summary": "Leer mensajes",
-        "description": "`before` y `after` son identificadores de mensaje, para avanzar por páginas. Los chats van cifrados de extremo a extremo: `content` solo lo pueden abrir la web y la app de los dos, así que con una clave de API no se pueden leer ni enviar mensajes.",
+        "description": "`before` y `after` son identificadores de mensaje, para avanzar por páginas. Los chats se guardan cifrados: `content` se abre en la web y en la app de los dos, así que con una clave de API no se pueden leer ni enviar mensajes.",
         "x-scope": "social.read",
         "security": [
           {
