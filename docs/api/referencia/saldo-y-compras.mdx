@@ -38,7 +38,7 @@ Crea el pago y devuelve cómo completarlo. Con `recipientId` se lo regalas a un 
 
 `purpose` dice qué vas a pagar: `coins`, `usd_credit`, `game_order`, `mvps_order` o `mineshop_order`.
 
-<Endpoint {...{"method":"get","path":"/client/payments/methods","scope":"billing.read","params":[{"name":"purpose","in":"query","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":"…"}}} />
+<Endpoint {...{"method":"get","path":"/client/payments/methods","scope":"billing.read","params":[{"name":"purpose","in":"query","type":"string","required":true},{"name":"amount","in":"query","type":"string","required":false},{"name":"ref","in":"query","type":"string","required":false}],"fields":[],"status":200,"response":{"code":200,"response":"…"}}} />
 
 ## Ver un pago {#getPaymentsOrdersId}
 
