@@ -12,22 +12,26 @@ Un bot usa su **token**, no tu [clave API](/docs/api/claves).
 
 ## Crear el bot
 
-1. En la web, entra en la sección de API y pulsa **Chat bots**.
-2. Crea una **aplicación** con un nombre. Una aplicación agrupa tus bots. Cada persona puede tener hasta 10 aplicaciones, y hasta 5 bots en cada una.
-3. Dentro de la aplicación, crea un bot con un nombre y un **@usuario** (handle): de 3 a 24 caracteres, letras sin tildes, números o guion bajo, y único.
+Para crear bots hace falta tener la **verificación en dos pasos** activada en tu cuenta (**Mi cuenta → Seguridad**).
+
+1. Entra en **Chat bots**, en la web o en la app, y pulsa **Crear bot**.
+2. Ponle un nombre y un **@usuario** único, de 3 a 24 caracteres: letras sin tildes, números o guion bajo. La foto y la descripción son opcionales.
+3. Escribe el código de dos pasos. El bot queda creado y te damos su token.
 
 Un bot nuevo tiene prefijo `!`, es privado, puede enviar mensajes y recibir comandos, y tiene un comando `ping`.
 
-Desde su página puedes cambiar el nombre, la descripción, la foto (PNG, JPEG, WebP o GIF), el prefijo, la visibilidad, los permisos y los comandos.
+Desde su página puedes cambiar el nombre, la descripción, la foto (PNG, JPEG, WebP o GIF, hasta 1 MB), el prefijo, la visibilidad, los permisos y los comandos.
+
+Los bots se agrupan en aplicaciones: cada persona puede tener hasta 10, con hasta 5 bots en cada una.
 
 ## El token
 
 El token es la contraseña del bot. Empieza por `bmb_`.
 
-- Genera el token desde la página del bot. Te pedirá tu contraseña, o el código de dos pasos si lo tienes activado.
-- **Se muestra una sola vez.** Cópialo y guárdalo en una variable de entorno, por ejemplo `BOXMINE_BOT_TOKEN`.
-- **Para renovarlo**, genera otro. El anterior deja de funcionar en ese momento: cambia el token en tu programa.
-- **Para anularlo**, bórralo desde la misma página. El bot se queda sin acceso hasta que generes otro.
+- **Se muestra una sola vez**, al crear el bot. Cópialo y guárdalo en una variable de entorno, por ejemplo `BOXMINE_BOT_TOKEN`.
+- **Para renovarlo**, pide uno nuevo desde la página del bot con tu código de dos pasos. El anterior deja de funcionar en ese momento: cambia el token en tu programa.
+- **Para anularlo**, bórralo desde la misma página. El bot se queda sin acceso hasta que pidas otro.
+- Cada código de dos pasos vale una vez: si acabas de usarlo, espera al siguiente.
 - No lo pongas en código público ni en el código que se envía a un navegador.
 
 ## Añadir el bot a un grupo
@@ -35,13 +39,18 @@ El token es la contraseña del bot. Empieza por `bmb_`.
 Solo el dueño o un admin del grupo puede añadir bots.
 
 1. Abre el bot y mira qué permisos pide.
-2. Añádelo desde el grupo y acepta **exactamente esos permisos**. Si el bot cambia sus permisos, el grupo tiene que aceptarlos de nuevo.
+2. Añádelo desde el grupo y acepta **exactamente esos permisos**.
 
 - **Privado** (por defecto): solo tú y las personas con las que compartes el bot lo añadís a grupos.
 - **Público**: aparece en Explorar y cualquier dueño o admin de un grupo puede añadirlo tras aceptar sus permisos.
 - Cuando un bot llega a **5 grupos** (por defecto), necesita verificación para entrar en más. Pídela desde la página del bot; el equipo de BoxMine la revisa.
 - El grupo ve un aviso cuando un bot entra o sale, y puede quitarlo desde sus detalles.
-- Mientras el bot esté en algún grupo no puedes cambiar sus permisos ni su prefijo. Quítalo de los grupos primero.
+- Mientras el bot esté en algún grupo no puedes cambiar su prefijo. Quítalo de los grupos primero.
+
+### Si cambias los permisos del bot
+
+- **Un permiso que añades** no funciona en los grupos donde ya está hasta que el dueño o un admin de cada grupo vuelva a añadir el bot y lo acepte. Mientras tanto sigue con los que tenía.
+- **Un permiso que quitas** deja de funcionar al momento en todos los grupos.
 
 ## Permisos
 
@@ -89,7 +98,7 @@ Si te pasas de un límite, la API responde `429`.
 Este programa responde a `!ping` y a `/roll`. Hace falta un comando `roll` con una opción entera y obligatoria llamada `sides`, para que el dado tenga caras.
 
 1. Crea el bot. `ping` ya viene creado.
-2. Genera el token y guárdalo en `BOXMINE_BOT_TOKEN`.
+2. Guarda el token que te da en `BOXMINE_BOT_TOKEN`.
 3. Añade el bot a un grupo con los permisos que pide.
 4. Escribe `!ping` en el grupo. El bot responde.
 
