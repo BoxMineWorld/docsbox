@@ -7842,6 +7842,253 @@
         }
       }
     },
+    "/client/mvps/{id}/users": {
+      "get": {
+        "operationId": "getMvpsIdUsers",
+        "tags": [
+          "Colaboradores"
+        ],
+        "summary": "Listar con quién se comparte una MVPS",
+        "x-scope": "mvps.read",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postMvpsIdUsers",
+        "tags": [
+          "Colaboradores"
+        ],
+        "summary": "Compartir una MVPS",
+        "description": "Solo el dueño. Permisos: `mvps.power`, `mvps.console`, `mvps.services`, `mvps.network`, `mvps.snapshots`, `mvps.access` y `mvps.reinstall`. Pagar, cancelar y compartir quedan siempre para el dueño.",
+        "x-scope": "mvps.manage",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "userId",
+                  "permissions"
+                ]
+              },
+              "example": {
+                "userId": "0192…",
+                "permissions": [
+                  "mvps.power"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/client/mvps/{id}/users/{userId}": {
+      "put": {
+        "operationId": "putMvpsIdUsersUserId",
+        "tags": [
+          "Colaboradores"
+        ],
+        "summary": "Cambiar lo que una persona puede hacer en una MVPS",
+        "x-scope": "mvps.manage",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "permissions"
+                ]
+              },
+              "example": {
+                "permissions": [
+                  "mvps.power",
+                  "mvps.console"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMvpsIdUsersUserId",
+        "tags": [
+          "Colaboradores"
+        ],
+        "summary": "Dejar de compartir una MVPS, o dejar de usar una compartida",
+        "x-scope": "mvps.manage",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
     "/client/servers/{id}/users/{userId}": {
       "put": {
         "operationId": "putServersIdUsersUserId",
@@ -8542,6 +8789,10 @@
                           "type": "array",
                           "items": {}
                         },
+                        "shared": {
+                          "type": "array",
+                          "items": {}
+                        },
                         "pagination": {
                           "type": "object",
                           "properties": {
@@ -8602,6 +8853,7 @@
                       },
                       "required": [
                         "services",
+                        "shared",
                         "pagination",
                         "summary"
                       ]
@@ -8667,6 +8919,24 @@
                       "type": "object",
                       "properties": {
                         "service": {},
+                        "access": {
+                          "type": "object",
+                          "properties": {
+                            "role": {
+                              "type": "string"
+                            },
+                            "permissions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "role",
+                            "permissions"
+                          ]
+                        },
                         "node": {},
                         "live": {
                           "anyOf": [
@@ -8689,6 +8959,7 @@
                       },
                       "required": [
                         "service",
+                        "access",
                         "node",
                         "live",
                         "liveError"

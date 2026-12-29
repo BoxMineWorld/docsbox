@@ -8,6 +8,8 @@ keywords: [API, WebSocket, consola, estadísticas]
 
 La consola y el consumo llegan por WebSocket: abres una conexión, te suscribes a lo que quieras seguir y recibes cada línea según aparece. Hace falta el permiso `servers.read`; para mandar comandos, también `servers.power`.
 
+En JavaScript, la [librería](/docs/api/libreria#consola-y-consumo-en-vivo) hace todo esto por ti.
+
 ## Leer la consola y mandar un comando
 
 <Tabs groupId="lenguaje">
@@ -135,6 +137,22 @@ Suscríbete a `/client/servers/ID/stats`:
 ```
 
 La memoria, el disco y la red van en bytes; `cpu`, en porcentaje de un núcleo, y `uptime`, en milisegundos.
+
+## Comandos de un bot de chat
+
+Un [bot](/docs/api/bots-de-chat) recibe sus comandos al momento por la misma dirección, con su token en lugar de la clave:
+
+```json
+{
+  "type": "subscribe",
+  "path": "/bot/v1/live",
+  "query": { "after": "el id del último comando, si lo tienes" },
+  "headers": { "Authorization": "Bearer bmb_..." },
+  "subscriptionId": "un-identificador-nuevo"
+}
+```
+
+Primero llega `{ "type": "ready", "cursor": "…" }` y después un `{ "type": "event", "event": { … } }` por comando, igual que los de `GET /bot/v1/events`. Guarda el `id` del último: si se corta, vuelve a suscribirte con él en `after` y recibes los que faltan. Sin `after` solo llegan los nuevos. Cada bot puede tener 5 conexiones a la vez.
 
 ## Consola de una MVPS
 

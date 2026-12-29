@@ -14,13 +14,13 @@ Encendido, uso, acceso, snapshots y puertos de tus MVPS.
 
 ## Listar tus MVPS {#getMvps}
 
-<Endpoint {...{"method":"get","path":"/client/mvps","scope":"mvps.read","params":[{"name":"page","in":"query","type":"number","required":false},{"name":"limit","in":"query","type":"number","required":false}],"fields":[],"status":200,"response":{"code":200,"response":{"services":["…"],"pagination":{"page":"number","limit":"number","total":"number","totalPages":"number","hasNext":"boolean","hasPrev":"boolean"},"summary":{"active":"number","monthlyUsd":"string","nextRenewal":"string"}}}}} />
+<Endpoint {...{"method":"get","path":"/client/mvps","scope":"mvps.read","params":[{"name":"page","in":"query","type":"number","required":false},{"name":"limit","in":"query","type":"number","required":false}],"fields":[],"status":200,"response":{"code":200,"response":{"services":["…"],"shared":["…"],"pagination":{"page":"number","limit":"number","total":"number","totalPages":"number","hasNext":"boolean","hasPrev":"boolean"},"summary":{"active":"number","monthlyUsd":"string","nextRenewal":"string"}}}}} />
 
 ## Ver una MVPS {#getMvpsId}
 
 `live` es su estado real en este momento; llega `null` si el nodo no contesta.
 
-<Endpoint {...{"method":"get","path":"/client/mvps/{id}","scope":"mvps.read","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":{"service":"…","node":"…","live":"…","liveError":"string"}}}} />
+<Endpoint {...{"method":"get","path":"/client/mvps/{id}","scope":"mvps.read","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":{"service":"…","access":{"role":"string","permissions":["string"]},"node":"…","live":"…","liveError":"string"}}}} />
 
 ## Encender, apagar o reiniciar {#postMvpsIdPower}
 

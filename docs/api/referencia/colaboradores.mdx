@@ -22,6 +22,24 @@ Permisos: `server.console`, `server.files`, `server.backups`, `server.databases`
 
 <Endpoint {...{"method":"post","path":"/client/servers/{id}/users","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[{"name":"emailOrId","type":"string","required":true},{"name":"permissions","type":"string[]","required":true}],"body":{"emailOrId":"alex@example.com","permissions":["server.console","server.files"]},"status":201,"response":{"code":201,"message":"string"}}} />
 
+## Listar con quién se comparte una MVPS {#getMvpsIdUsers}
+
+<Endpoint {...{"method":"get","path":"/client/mvps/{id}/users","scope":"mvps.read","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":"…"}} />
+
+## Compartir una MVPS {#postMvpsIdUsers}
+
+Solo el dueño. Permisos: `mvps.power`, `mvps.console`, `mvps.services`, `mvps.network`, `mvps.snapshots`, `mvps.access` y `mvps.reinstall`. Pagar, cancelar y compartir quedan siempre para el dueño.
+
+<Endpoint {...{"method":"post","path":"/client/mvps/{id}/users","scope":"mvps.manage","params":[{"name":"id","in":"path","type":"string","required":true}],"fields":[{"name":"userId","type":"string","required":true},{"name":"permissions","type":"string[]","required":true}],"body":{"userId":"0192…","permissions":["mvps.power"]},"status":200,"response":"…"}} />
+
+## Cambiar lo que una persona puede hacer en una MVPS {#putMvpsIdUsersUserId}
+
+<Endpoint {...{"method":"put","path":"/client/mvps/{id}/users/{userId}","scope":"mvps.manage","params":[{"name":"id","in":"path","type":"string","required":true},{"name":"userId","in":"path","type":"string","required":true}],"fields":[{"name":"permissions","type":"string[]","required":true}],"body":{"permissions":["mvps.power","mvps.console"]},"status":200,"response":"…"}} />
+
+## Dejar de compartir una MVPS, o dejar de usar una compartida {#deleteMvpsIdUsersUserId}
+
+<Endpoint {...{"method":"delete","path":"/client/mvps/{id}/users/{userId}","scope":"mvps.manage","params":[{"name":"id","in":"path","type":"string","required":true},{"name":"userId","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":"…"}} />
+
 ## Cambiar los permisos de un colaborador {#putServersIdUsersUserId}
 
 <Endpoint {...{"method":"put","path":"/client/servers/{id}/users/{userId}","scope":"servers.manage","params":[{"name":"id","in":"path","type":"string","required":true},{"name":"userId","in":"path","type":"string","required":true}],"fields":[{"name":"permissions","type":"string[]","required":true}],"body":{"permissions":["server.console"]},"status":200,"response":{"code":200,"message":"string"}}} />

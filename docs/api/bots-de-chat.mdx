@@ -52,6 +52,20 @@ Solo el dueño o un admin del grupo puede añadir bots.
 - **Un permiso que añades** no funciona en los grupos donde ya está hasta que el dueño o un admin de cada grupo vuelva a añadir el bot y lo acepte. Mientras tanto sigue con los que tenía.
 - **Un permiso que quitas** deja de funcionar al momento en todos los grupos.
 
+## Compartir el bot
+
+En **Personas**, dentro de la página del bot, añade a quien te ayude con él. Eliges qué puede hacer cada uno y lo cambias cuando quieras:
+
+- **Editar el bot:** nombre, foto, descripción, comandos y permisos. Activado al empezar.
+- **Gestionar sus grupos:** añadirlo y quitarlo. Activado al empezar.
+- **Renovar el token**, o anularlo. Desactivado al empezar. Para renovarlo usa el código de dos pasos de su propia cuenta.
+
+Borrar el bot y compartirlo con más gente es solo cosa del dueño.
+
+:::warning
+Quien haya visto el token puede usarlo aunque lo quites. Renuévalo al quitar a esa persona.
+:::
+
 ## Permisos
 
 | Permiso | Permite |
@@ -102,7 +116,23 @@ Este programa responde a `!ping` y a `/roll`. Hace falta un comando `roll` con u
 3. Añade el bot a un grupo con los permisos que pide.
 4. Escribe `!ping` en el grupo. El bot responde.
 
-Funciona con Bun o con Node 18 o posterior:
+Con la [librería](/docs/api/libreria#bots-de-chat) (`npm install boxmine`) los comandos llegan al momento:
+
+```js
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+
+bot.command("ping", (ctx) => ctx.reply(`Pong, ${ctx.user.name}!`));
+bot.command("roll", (ctx) => {
+  const sides = Number(ctx.options.sides);
+  return ctx.reply(`Sacaste ${1 + Math.floor(Math.random() * sides)} (d${sides})`);
+});
+
+await bot.start();
+```
+
+Sin librería, preguntando cada 3 segundos. Funciona con Bun o con Node 18 o posterior:
 
 ```js
 const API = "https://api.boxmineworld.com/bot/v1";
