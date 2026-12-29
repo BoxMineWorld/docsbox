@@ -25,7 +25,9 @@ Pulsa «Grupo» en tus chats, ponle un nombre y elige a quién invitas. Caben **
 - **Permisos:** quien crea el grupo puede dar permisos de admin. Los admins invitan, cambian el nombre y la foto, activan los [mensajes temporales](#mensajes-temporales), sacan a alguien o eliminan mensajes de otros.
 - **Salir:** abre los detalles del grupo y pulsa «Salir del grupo». Si se va quien lo creó, el grupo pasa a un admin o a la persona que más tiempo lleva.
 
-Los mensajes y archivos del grupo van cifrados igual que en un chat de dos. El nombre y la foto del grupo no van cifrados: los ven quienes están dentro y a quienes invitas.
+Los mensajes y archivos del grupo se guardan cifrados igual que en un chat de dos. El nombre y la foto del grupo no van cifrados: los ven quienes están dentro y a quienes invitas.
+
+Un grupo también puede tener [bots de chat](/docs/api/bots-de-chat) que responden a comandos.
 
 ## Elige quién puede contactarte
 
@@ -48,27 +50,27 @@ En los detalles de un chat, **Silenciar** quita sus notificaciones y **Bloquear*
 
 Si alguien te envía lo mismo varias veces, el chat te ofrece silenciarle o bloquearle. Además, una cuenta que envía mensajes como un programa se queda un rato sin poder escribir. Eso se detecta por el ritmo de los envíos, sin leer los mensajes.
 
-## Solo podéis leerlos quienes estáis en el chat
+## Cómo se guardan los chats
 
-Los mensajes y los archivos van **cifrados de extremo a extremo**: se cierran en tu dispositivo y solo se abren en los tuyos y en los de tu amigo. BoxMine los entrega, pero no puede leerlos. Los mensajes de antes del cifrado siguen ahí, marcados como «Sin cifrar».
+Los mensajes y los archivos se guardan **cifrados** en el servidor. Si alguien se hiciera con una copia de la base de datos o de sus copias de seguridad, no podría leer su contenido.
 
-### Guarda el código de tus chats
+Tus chats se abren solos cuando entras en un dispositivo nuevo con tu cuenta. No tienes que escribir ningún código.
 
-La primera vez que entras en tus chats se crea un **código de 16 letras y números**. Con él abres los mismos chats en otro teléfono o navegador. Para verlo, toca el candado en la lista de chats y entra en «Código de tus chats».
+BoxMine guarda lo necesario para abrir los chats en tus dispositivos, así que quien controle el servidor en marcha podría abrirlos. No es un cifrado solo vuestro. Lo que el servidor sabe de un chat: quién escribe a quién y cuándo, el tamaño de cada mensaje, si se leyó, se editó o se borró, y las reacciones.
 
-:::warning Sin el código no hay recuperación
+Los mensajes de antes del cifrado siguen ahí, marcados como «Sin cifrar».
 
-Si pierdes el código y no te queda ningún dispositivo con los chats abiertos, nadie puede recuperar tus mensajes, tampoco el soporte. Podrás empezar de nuevo, pero los anteriores se quedan cerrados.
+### Comprobar la clave de tu amigo
 
-:::
-
-### Comprobar que nadie está en medio
-
-Abre los detalles del chat y entra en «Cifrado». Los dos veis un número de 60 cifras: comparadlo en persona o por llamada. Si es el mismo, pulsa «Es el mismo». Si la clave de tu amigo cambia después, no se le envía nada hasta que lo aceptes.
+Abre los detalles del chat y entra en «Cifrado». Los dos veis un número de 60 cifras: comparadlo en persona o por llamada. Si es el mismo, pulsa «Es el mismo». Si ya lo comprobasteis y después la clave de tu amigo cambia, el chat te avisa y no se envía nada a la clave nueva hasta que lo aceptes.
 
 ### «Todavía no tiene los chats cifrados»
 
 Tu amigo tiene que abrir BoxMine al menos una vez, con la app al día, para que puedas escribirle.
+
+## Archivos
+
+Las fotos, vídeos, notas de voz y documentos se cifran antes de salir de tu dispositivo. En chats y grupos, el servidor **guarda cada archivo 30 días** y después lo borra; el mensaje se queda, sin el archivo. La app guarda su propia copia en el teléfono.
 
 ## Mensajes temporales
 
