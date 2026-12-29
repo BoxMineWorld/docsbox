@@ -1,0 +1,131 @@
+---
+title: Librería para JavaScript
+description: Instalar el paquete boxmine de npm y usarlo para manejar tu cuenta y crear bots de chat
+sidebar_position: 1.5
+sidebar_class_name: ico ico-stack-2
+keywords: [npm, librería, JavaScript, TypeScript, SDK, bots, API]
+---
+
+[`boxmine`](https://www.npmjs.com/package/boxmine) es la librería oficial. Con ella manejas tu cuenta y escribes [bots de chat](/docs/api/bots-de-chat) sin preparar las peticiones a mano. No instala nada más y trae los tipos para TypeScript.
+
+```bash
+npm install boxmine
+```
+
+Funciona con Node.js 22.12 o superior, Bun y Deno. Es para programas tuyos: no la pongas en una página web, porque cualquiera vería tu clave.
+
+## Tu cuenta
+
+Necesitas una [clave API](/docs/api/claves) con los permisos que vayas a usar.
+
+```js title="cuenta.mjs"
+import { BoxMine } from "boxmine";
+
+const boxmine = new BoxMine({ apiKey: process.env.BOXMINE_KEY });
+
+const { servers } = await boxmine.servers.list();
+for (const server of servers) console.log(server.id, server.name);
+
+const id = servers[0].id;
+await boxmine.servers.power(id, { action: "start" });
+await boxmine.backups.create(id, { name: "Antes de actualizar" });
+
+const { content } = await boxmine.files.read(id, { path: "/server.properties" });
+await boxmine.files.write(id, {
+  path: "/server.properties",
+  content: content.replace(/^motd=.*$/m, "motd=Hola"),
+});
+```
+
+Cada método recibe primero los identificadores y después un objeto con los datos. Devuelve lo mismo que la API dentro de `response`. Tu editor te enseña qué acepta cada uno y qué permiso necesita.
+
+| Grupo | Para qué |
+| --- | --- |
+| `servers`, `serverUsers` | Servidores: crear, encender, comandos, variables, plan, colaboradores |
+| `files`, `backups`, `schedules`, `databases` | Archivos, copias, tareas programadas y bases de datos |
+| `network`, `domains`, `content` | Puertos, dominios, plugins y mods |
+| `mvps`, `mvpsServices`, `mvpsUsers` | MVPS, sus servicios y con quién las compartes |
+| `billing`, `games`, `mineshop` | Saldo, pagos, servidores de juego y tiendas |
+| `account`, `notifications`, `social`, `community`, `apps` | Tu cuenta, avisos, amigos y comunidad |
+
+Si falta algo, llama a cualquier ruta de la [referencia](/docs/api/referencia): `await boxmine.request("GET", "/client/servers")`.
+
+### Consola y consumo en vivo
+
+```js
+const stop = boxmine.servers.console(id, {
+  onLine: (line) => process.stdout.write(line),
+  onError: (error) => console.error(error.message),
+});
+await boxmine.servers.command(id, { command: "say Hola" });
+
+boxmine.servers.stats(id, ({ cpu, memory }) => console.log(cpu, memory));
+
+// Deja de escuchar una cosa, o todas:
+stop();
+boxmine.close();
+```
+
+Si se corta la conexión, vuelve sola.
+
+## Bots de chat
+
+[Crea el bot](/docs/api/bots-de-chat#crear-el-bot), guarda su token y añádelo a un grupo. Este bot responde a `!ping` y a `/roll`, que necesita una opción entera llamada `sides`:
+
+```js title="bot.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+
+bot.command("ping", (ctx) => ctx.reply(`Pong, ${ctx.user.name}!`));
+
+bot.command("roll", (ctx) => {
+  const sides = Number(ctx.options.sides);
+  return ctx.reply({
+    embeds: [{ title: "Dado", description: `Sacaste ${1 + Math.floor(Math.random() * sides)}` }],
+  });
+});
+
+bot.on("ready", (me) => console.log(`${me.bot.name} está en ${me.installs} grupos`));
+bot.on("error", (error) => console.error(error.message));
+
+await bot.start();
+```
+
+Los comandos le llegan al momento, y tras un corte recibe los que se perdió. Solo atiende los que se mandan después de arrancar.
+
+| En `ctx` | Qué es |
+| --- | --- |
+| `reply(mensaje)` | Responde en el grupo |
+| `options` | Las opciones de un comando con barra |
+| `args`, `content` | Las palabras y el texto de un comando con prefijo |
+| `user`, `group` | Quién lo mandó y dónde: `id` y `name` |
+| `type`, `command` | `slash` o `prefix`, y el nombre del comando |
+
+Un mensaje es un texto o `{ content, embeds, image, replyTo }`. `image` puede ser un `Uint8Array`, por ejemplo lo que devuelve `readFile`.
+
+También puedes escribir sin que nadie lo pida:
+
+```js
+const groups = await bot.groups();
+await bot.send(groups[0].id, "El servidor ya está encendido");
+```
+
+Además tienes `bot.members(grupo)`, `bot.deleteMessage(grupo, mensaje)` y `bot.stop()`. Para los comandos sin función propia, usa `bot.on("command", (ctx) => …)`.
+
+## Errores
+
+Si la API rechaza algo, se lanza un `BoxMineError` con su [código](/docs/api/errores-y-limites):
+
+```js
+import { BoxMineError } from "boxmine";
+
+try {
+  await boxmine.servers.power(id, { action: "start" });
+} catch (error) {
+  if (error instanceof BoxMineError && error.code === 403) console.log("A la clave le falta un permiso");
+  else throw error;
+}
+```
+
+Si pides demasiado deprisa (`429`), espera y repite sola hasta 3 veces.
