@@ -14,6 +14,9 @@ Los de JavaScript usan `npm install boxmine` (1.4.0 o superior) y Node.js 22.12 
 
 Dado, moneda, hora y menú.
 
+<details>
+<summary>Código de utilidades.mjs: dado, moneda, hora y menú</summary>
+
 ```js title="utilidades.mjs"
 import { Bot } from "boxmine";
 
@@ -48,9 +51,14 @@ bot.command("menu", { description: "Lista de comandos", prefix: ["", "!", "/"] }
 await bot.start();
 ```
 
+</details>
+
 ## Información del grupo
 
-Pide el permiso `members.read`.
+Responde quién administra el grupo, cuántos son y tu rol. Pide el permiso `members.read`.
+
+<details>
+<summary>Código de info.mjs: admins, miembros y tu rol</summary>
 
 ```js title="info.mjs"
 import { Bot } from "boxmine";
@@ -74,14 +82,19 @@ bot.command("yo", { description: "Tu rol" }, async (ctx) => {
   return ctx.reply(`${ctx.user.name}: ${me?.role ?? "desconocido"}`);
 });
 
-bot.on("error", (error) => console.error(error.message));
+bot.on("error", (error) => console.error(String(error)));
 
 await bot.start();
 ```
 
+</details>
+
 ## Anuncios programados
 
 Envía un aviso cada día a las 18:00 UTC a todos sus grupos. No registra comandos.
+
+<details>
+<summary>Código de anuncios.mjs: aviso diario a las 18:00 UTC</summary>
 
 ```js title="anuncios.mjs"
 import { Bot } from "boxmine";
@@ -107,11 +120,16 @@ await bot.start();
 setInterval(() => announce().catch((error) => console.error(error.message)), 60_000);
 ```
 
+</details>
+
 El límite es de 20 mensajes por minuto. Con muchos grupos, espacia los envíos.
 
 ## Estado de tu servidor de Minecraft
 
 Usa dos credenciales: el token del bot y una [clave API](/docs/api/claves) con el permiso `servers.read`. Pon la clave en `BOXMINE_KEY` y el identificador del servidor en `SERVER_ID`. El bot pide además `messages.embeds`.
+
+<details>
+<summary>Código de estado.mjs: tarjeta con el estado de tu servidor</summary>
 
 ```js title="estado.mjs"
 import { Bot, BoxMine } from "boxmine";
@@ -134,16 +152,21 @@ bot.command("estado", { description: "¿Está encendido el servidor?" }, async (
   });
 });
 
-bot.on("error", (error) => console.error(error.message));
+bot.on("error", (error) => console.error(String(error)));
 
 await bot.start();
 ```
+
+</details>
 
 Cualquier persona de tus grupos podrá ver el estado. No añadas comandos que enciendan o apaguen sin [comprobar el rol](/docs/api/bots-comandos#comandos-solo-para-admins) y quién es.
 
 ## Contador y encuesta con estado
 
 Guarda los datos en `estado.json`, así no se pierden al reiniciar.
+
+<details>
+<summary>Código de encuesta.mjs: contador y encuesta guardados en disco</summary>
 
 ```js title="encuesta.mjs"
 import { readFileSync, writeFileSync } from "node:fs";
@@ -198,9 +221,251 @@ for (const answer of ["si", "no"]) {
 await bot.start();
 ```
 
+</details>
+
+## Recordatorios que sobreviven a un reinicio
+
+`/recordar 30 sacar la pizza` avisa en el grupo pasados esos minutos. Guarda los pendientes en `recordatorios.json`.
+
+<details>
+<summary>Código de recordatorios.mjs: avisos con temporizador guardados en disco</summary>
+
+```js title="recordatorios.mjs"
+import { readFileSync, writeFileSync } from "node:fs";
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+
+let pending = [];
+try {
+  pending = JSON.parse(readFileSync("recordatorios.json", "utf8"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+const save = () => writeFileSync("recordatorios.json", JSON.stringify(pending));
+
+bot.command(
+  "recordar",
+  {
+    description: "Avisa dentro de unos minutos",
+    options: [
+      { name: "minutos", type: "integer", description: "De 1 a 1440", required: true },
+      { name: "texto", type: "string", description: "Qué recordar", required: true },
+    ],
+  },
+  (ctx) => {
+    const { minutos, texto } = ctx.options;
+    if (!texto || !(minutos >= 1 && minutos <= 1440)) return ctx.reply("Uso: /recordar 10 sacar la pizza");
+    pending.push({ at: Date.now() + minutos * 60_000, group: ctx.group.id, text: `${ctx.user.name}: ${texto}` });
+    save();
+    return ctx.reply(`Vale, en ${minutos} min.`);
+  },
+);
+
+bot.on("error", (error) => console.error(String(error)));
+await bot.start();
+
+setInterval(() => {
+  const due = pending.filter((r) => r.at <= Date.now());
+  if (!due.length) return;
+  pending = pending.filter((r) => r.at > Date.now());
+  save();
+  for (const r of due) bot.send(r.group, r.text.slice(0, 2000)).catch((error) => console.error(error.message));
+}, 10_000);
+```
+
+</details>
+
+## Juego: adivina el número
+
+Cada grupo tiene un número secreto del 1 al 100. Se juega con `!num 50`.
+
+<details>
+<summary>Código de adivina.mjs: un juego por grupo con marcador de intentos</summary>
+
+```js title="adivina.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+const games = new Map();
+
+const newGame = () => ({ secret: 1 + Math.floor(Math.random() * 100), tries: 0 });
+
+bot.command(
+  "num",
+  { description: "Adivina un número del 1 al 100", options: [{ name: "n", type: "integer" }] },
+  (ctx) => {
+    const { n } = ctx.options;
+    if (n === undefined) return ctx.reply("Uso: !num 50");
+    const game = games.get(ctx.group.id) ?? newGame();
+    games.set(ctx.group.id, game);
+    game.tries++;
+    if (n < game.secret) return ctx.reply(`${n}: más alto.`);
+    if (n > game.secret) return ctx.reply(`${n}: más bajo.`);
+    games.delete(ctx.group.id);
+    return ctx.reply(`${ctx.user.name} acertó el ${n} en el intento ${game.tries}. Empieza otra ronda.`);
+  },
+);
+
+await bot.start();
+```
+
+Los juegos se pierden al reiniciar.
+
+</details>
+
+## Preguntas frecuentes con palabras sueltas
+
+Responde al escribir `normas`, `ip` o `horario`, sin prefijo. El grupo tiene que dar el permiso [`commands.plain`](/docs/api/bots-comandos#palabras-sin-prefijo); con `!` funciona siempre.
+
+<details>
+<summary>Código de faq.mjs: una respuesta por palabra, más un comando de ayuda</summary>
+
+```js title="faq.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+
+const answers = {
+  normas: "1. Respeto. 2. Sin spam.",
+  ip: "play.ejemplo.com",
+  horario: "Partidas los viernes a las 20:00.",
+};
+
+for (const [word, text] of Object.entries(answers)) {
+  bot.command(word, { description: `Información: ${word}`, prefix: ["", "!"] }, (ctx) => ctx.reply(text));
+}
+
+bot.command("ayuda", { description: "Qué puedo preguntar", prefix: ["!", "/"] }, (ctx) =>
+  ctx.reply(`Pregunta por: ${Object.keys(answers).join(", ")}`),
+);
+
+await bot.start();
+```
+
+</details>
+
+## Bienvenida a miembros nuevos
+
+No hay ningún evento de entrada a un grupo. Este bot mira la lista de miembros cada dos minutos y saluda a quien no estaba. Pide `members.read`.
+
+<details>
+<summary>Código de bienvenida.mjs: compara la lista de miembros y saluda</summary>
+
+```js title="bienvenida.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+const known = new Map();
+
+async function check() {
+  for (const group of await bot.groups()) {
+    if (!group.permissions.includes("members.read")) continue;
+    const members = await bot.members(group.id);
+    const before = known.get(group.id);
+    known.set(group.id, new Set(members.map((m) => m.id)));
+    if (!before) continue; // la primera vuelta solo apunta quién está
+    const fresh = members.filter((m) => !before.has(m.id));
+    if (fresh.length) await bot.send(group.id, `Bienvenido, ${fresh.map((m) => m.name).join(", ")}.`);
+  }
+}
+
+const run = () => check().catch((error) => console.error(error.message));
+await run();
+setInterval(run, 120_000);
+```
+
+No registra comandos, así que no necesita `bot.start()`. Cada vuelta gasta una petición por grupo y el límite es de 120 por minuto.
+
+</details>
+
+## Resumen diario de uso
+
+Cuenta los comandos de cada grupo y a las 20:00 UTC publica quién usó más el bot. El bot no lee los mensajes: solo cuenta comandos.
+
+<details>
+<summary>Código de resumen.mjs: /apunto suma y cada noche sale el resumen</summary>
+
+```js title="resumen.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+const groups = new Map();
+
+bot.command("apunto", { description: "Súmate al resumen de hoy" }, (ctx) => {
+  const counts = groups.get(ctx.group.id) ?? new Map();
+  groups.set(ctx.group.id, counts);
+  counts.set(ctx.user.name, (counts.get(ctx.user.name) ?? 0) + 1);
+  return ctx.reply("Apuntado.");
+});
+
+await bot.start();
+
+let sentOn = "";
+setInterval(async () => {
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  if (now.getUTCHours() !== 20 || sentOn === day) return;
+  sentOn = day;
+  for (const [groupId, counts] of groups) {
+    const lines = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    try {
+      await bot.send(groupId, {
+        embeds: [{ title: "Resumen de hoy", description: lines.map(([n, c]) => `${n}: ${c}`).join("\n") }],
+      });
+    } catch (error) {
+      console.error(error.message);
+    }
+    groups.delete(groupId);
+  }
+}, 60_000);
+```
+
+Pide `messages.embeds`.
+
+</details>
+
+## Un prefijo distinto para cada tema
+
+Cada comando elige su signo: `?` para consultar, `$` para una tienda de juguete y `/` para la ayuda.
+
+<details>
+<summary>Código de prefijos.mjs: tres familias de comandos y un menú que las enseña</summary>
+
+```js title="prefijos.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+const prices = { espada: 50, casco: 30 };
+
+bot.command("reglas", { description: "Las reglas", prefix: "?" }, (ctx) => ctx.reply("Sé amable."));
+
+bot.command(
+  "precio",
+  { description: "Precio de un objeto", prefix: "$", options: [{ name: "objeto", type: "string" }] },
+  (ctx) => {
+    const item = String(ctx.options.objeto ?? "").toLowerCase();
+    return ctx.reply(item in prices ? `${item}: ${prices[item]} monedas` : `Tengo: ${Object.keys(prices).join(", ")}`);
+  },
+);
+
+bot.command("menu", { description: "Todos los comandos", prefix: ["/", "!"] }, (ctx) =>
+  ctx.reply(bot.commands.map((c) => `${c.prefix[0]}${c.name} - ${c.description}`).join("\n")),
+);
+
+await bot.start();
+```
+
+Escribe `?reglas`, `$precio casco` o `/menu`.
+
+</details>
+
 ## Python
 
-Solo necesita Python 3. Pregunta por eventos cada 3 segundos.
+Un bot que responde a `/ping` y `/dado`. Solo necesita Python 3. Pregunta por eventos cada 3 segundos.
+
+<details>
+<summary>Código de bot.py: ping y dado sin paquetes</summary>
 
 ```python title="bot.py"
 import json, os, random, time, urllib.error, urllib.request
@@ -268,9 +533,14 @@ while True:
     time.sleep(3)
 ```
 
+</details>
+
 ## PHP
 
-Necesita PHP 8 con la extensión cURL. Ejecútalo con `php bot.php`, no desde una web.
+Un bot que responde a `ping`. Necesita PHP 8 con la extensión cURL. Ejecútalo con `php bot.php`, no desde una web.
+
+<details>
+<summary>Código de bot.php: ping con cURL</summary>
 
 ```php title="bot.php"
 <?php
@@ -324,9 +594,14 @@ while (true) {
 }
 ```
 
+</details>
+
 ## Solo curl
 
 Un bot en Bash con `curl` y `jq`.
+
+<details>
+<summary>Código de bot.sh: ping con curl y jq</summary>
 
 ```bash title="bot.sh"
 #!/usr/bin/env bash
@@ -354,6 +629,8 @@ while true; do
 done
 ```
 
+</details>
+
 Para un único mensaje:
 
 ```bash
@@ -368,6 +645,9 @@ El `GROUP_ID` sale de `GET /bot/v1/groups`.
 ## WebSocket sin librería
 
 Con el WebSocket que trae Node.js 22. Registra, escucha, responde y se reconecta.
+
+<details>
+<summary>Código de gateway.mjs: WebSocket con reconexión</summary>
 
 ```js title="gateway.mjs"
 const URL_GATEWAY = "wss://api.boxmineworld.com/bot/v1/gateway";
@@ -417,9 +697,14 @@ function connect() {
 connect();
 ```
 
+</details>
+
 ## Webhook hacia un grupo
 
 Recibe un aviso de otro servicio por HTTP y lo publica en un grupo. Necesita `GROUP_ID` y un secreto propio en `WEBHOOK_SECRET`. Sin secreto, cualquiera podría escribir con tu bot.
+
+<details>
+<summary>Código de webhook.mjs: recibir avisos HTTP y publicarlos</summary>
 
 ```js title="webhook.mjs"
 import { createServer } from "node:http";
@@ -450,6 +735,8 @@ createServer(async (req, res) => {
   }
 }).listen(Number(WEBHOOK_PORT));
 ```
+
+</details>
 
 ```bash
 curl -X POST http://TU_SERVIDOR:3000 \

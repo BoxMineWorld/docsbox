@@ -1,0 +1,201 @@
+---
+title: Preguntas frecuentes y fallos
+description: Qué hacer si el bot no responde, da 401, 403 o 429, no se ven sus comandos o sus tarjetas, se filtró el token o hay dos copias encendidas
+sidebar_position: 7.4
+sidebar_class_name: ico ico-bulb
+keywords: [bots, problemas, errores, 401, 403, 429, token, BoxMine]
+---
+
+Antes de nada, enseña los errores en la consola. Con la [librería](/docs/api/libreria#bots-de-chat):
+
+```js
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+
+bot.on("ready", (me) => console.log(`Listo: ${me.bot.name}, en ${me.installs} grupos`));
+bot.on("error", (error, ctx) => console.error(ctx?.command ?? "", String(error)));
+bot.on("disconnect", () => console.log("Sin conexión"));
+bot.command("ping", (ctx) => ctx.reply("pong"));
+
+await bot.start();
+```
+
+## El bot no contesta
+
+<details>
+<summary>Lista de comprobación: programa, grupo, permisos y nombre del comando</summary>
+
+1. ¿Está el programa en marcha y ha salido `ready`? Si el chat dice que el bot no está conectado, no.
+2. ¿Está el bot en ese grupo? Míralo en los detalles del grupo.
+3. ¿Dio el grupo el permiso `commands`? Se cambia en **Editar privilegios**.
+4. ¿Se pueden usar sus comandos? El grupo puede limitarlos a los admins.
+5. ¿Puedes escribir tú en ese grupo? Si no, tampoco mandar comandos.
+6. ¿Escribiste el prefijo que registraste? Sin decir nada son `/` y `!`. La primera palabra tiene que ser exacta.
+7. ¿Hay otro bot en el grupo con el mismo comando? Solo responde uno.
+
+</details>
+
+<details>
+<summary>El programa recibe el comando pero no sale nada</summary>
+
+Mira el evento `error`: la respuesta pudo fallar por un permiso (`403`), un embed no válido (`400`), un límite (`429`) o porque pasaron 15 minutos (`410`).
+
+Comprueba también que la función llama a `ctx.reply` y que no se queda esperando algo.
+
+</details>
+
+<details>
+<summary>Al arrancar dice que no se guardaron los comandos</summary>
+
+El mensaje empieza por `Invalid commands`. La lista entera se rechaza. Revisa: nombres solo con `a-z 0-9 _ -`, hasta 32; prefijos solo `/`, vacío o de 1 a 3 signos; una palabra sin prefijo necesita 2 letras; hasta 50 comandos y 10 opciones.
+
+</details>
+
+## Códigos de error
+
+<details>
+<summary>401: el token no vale</summary>
+
+- `Missing bot token`: la variable `BOXMINE_BOT_TOKEN` está vacía o mal escrita.
+- `Invalid bot token`: el token se renovó o se anuló, o el bot fue borrado.
+
+Con la librería, `start()` falla. Genera un token nuevo en la página del bot y actualiza la variable.
+
+</details>
+
+<details>
+<summary>403: falta algo</summary>
+
+El campo `message` dice qué:
+
+| `message` | Solución |
+| --- | --- |
+| `The group did not accept the permission: …` | Un admin lo activa en **Editar privilegios**. Si el bot no lo pedía, añádelo antes en su página |
+| `The bot is not in this group` | Añádelo, o revisa el `groupId` |
+| `This bot is suspended` | El equipo de BoxMine lo suspendió |
+| `The owner of this bot cannot use it` | Hay un problema con la cuenta del dueño |
+
+</details>
+
+<details>
+<summary>429: demasiado deprisa o cupo agotado</summary>
+
+- `Too many requests, slow down`: más de 120 peticiones en un minuto.
+- `The bot is sending too fast, slow down`: más de 20 mensajes en un minuto.
+- `daily message limit` o `daily image limit`: se renueva al cambiar el día en UTC.
+
+La librería reintenta sola unas veces. Sin librería, mira [cómo esperar](/docs/api/bots-api#limites). `bot.me()` enseña lo gastado hoy.
+
+</details>
+
+<details>
+<summary>409 y 410: el comando ya tiene respuesta o caducó</summary>
+
+`409` suele significar que hay dos copias del bot en marcha, o que respondiste dos veces por HTTP. `410` significa que pasaron más de 15 minutos: usa `bot.send`.
+
+</details>
+
+## Comandos
+
+<details>
+<summary>El grupo no ve los comandos al teclear la barra</summary>
+
+Solo salen los comandos que tienen `/`. Los de signo y las palabras sueltas no aparecen en ninguna lista: dale al bot un [comando de menú](/docs/api/bots-comandos#ofrece-un-comando-de-menú).
+
+Si faltan los de barra: el programa no ha conectado desde que los añadiste, el grupo no dio `commands`, o pusiste `prefix` sin incluir `"/"`.
+
+</details>
+
+<details>
+<summary>La gente no ve los comandos que mandan los demás</summary>
+
+Es así: un comando con barra o signo no se publica como mensaje. El grupo ve quién lo usó cuando el bot responde con `ctx.reply`.
+
+</details>
+
+<details>
+<summary>Las palabras sin prefijo no funcionan</summary>
+
+- El grupo tiene que dar `commands.plain` (**Responder sin prefijo**). Si el bot empezó a pedirlo ahora, un admin debe activarlo.
+- La palabra tiene que ser la primera del mensaje y exacta.
+- El nombre necesita al menos 2 letras.
+
+</details>
+
+<details>
+<summary>Una opción llega vacía</summary>
+
+En comandos con signo o sin prefijo, `ctx.options` es `{}` si el texto no encaja. Comprueba el valor y contesta con la forma de uso. Una opción de tipo `user` pide el id de la persona, no su nombre.
+
+</details>
+
+## Mensajes y tarjetas
+
+<details>
+<summary>Las tarjetas no salen</summary>
+
+- Con `403`, falta `messages.embeds`: el bot lo pide en su página y el grupo lo concede.
+- Con `400 Invalid embeds`, revisa los [errores frecuentes](/docs/api/bots-embeds#errores-frecuentes).
+
+</details>
+
+<details>
+<summary>La tarjeta sale sin miniatura o sin iconos</summary>
+
+El chat de la web hoy no dibuja `thumbnail`, `author.iconUrl` ni `footer.iconUrl`, aunque la API los acepte. Para una imagen visible usa `image`. Las direcciones deben ser `https://` y públicas.
+
+</details>
+
+## Token y copias
+
+<details>
+<summary>Se filtró el token</summary>
+
+1. En la página del bot, genera un token nuevo con tu código de dos pasos. El anterior deja de valer al momento.
+2. Actualiza la variable de entorno y reinicia el programa.
+3. Revisa los comandos del bot: quien tenía el token podía cambiarlos. Tu programa los vuelve a registrar al arrancar.
+4. Quita el token del código o del repositorio donde se vio.
+
+Si quitas a un colaborador, renueva también el token.
+
+</details>
+
+<details>
+<summary>Hay dos copias del bot encendidas</summary>
+
+Las dos reciben cada comando. Una responde y a la otra le llega `409`. Los envíos con temporizador salen duplicados, y la última que conecta impone su lista de comandos.
+
+Apaga una. Si no la encuentras, renueva el token: la vieja deja de funcionar. Hay un máximo de 5 conexiones por bot.
+
+</details>
+
+<details>
+<summary>Tras un reinicio, ¿se pierden comandos?</summary>
+
+Mientras el programa corre, si la conexión se corta, la librería recupera los comandos perdidos. Tras reiniciar el programa empieza desde ese momento. Sin librería, guarda el [cursor](/docs/api/bots-api#recorrer-los-eventos-con-un-cursor); los eventos se guardan 24 horas.
+
+</details>
+
+## Otras preguntas
+
+<details>
+<summary>¿El bot puede leer el chat?</summary>
+
+No. Solo recibe comandos y, si el grupo lo permite, los mensajes que empiezan por sus palabras sueltas. Ver [qué puede y qué no](/docs/api/bots-mensajes#qué-puede-y-qué-no-puede-un-bot).
+
+</details>
+
+<details>
+<summary>¿Puedo añadir mi bot a más de 5 grupos?</summary>
+
+Al llegar a 5 (por defecto) necesita verificación. Pídela desde la página del bot.
+
+</details>
+
+<details>
+<summary>¿Por qué otra persona no puede añadir mi bot?</summary>
+
+Es privado por defecto. Cambia la visibilidad a pública, o compártelo con esa persona.
+
+</details>

@@ -1,96 +1,211 @@
 ---
 title: Embeds de un bot
-description: Todos los campos de las tarjetas de un bot, sus límites y ejemplos listos para copiar
+description: Cada campo de las tarjetas de un bot con su límite y un ejemplo, recetas listas para copiar y errores frecuentes
 sidebar_position: 7.2
 sidebar_class_name: ico ico-photo
-keywords: [bots, embeds, tarjetas, campos, colores, imagen, BoxMine]
+keywords: [bots, embeds, tarjetas, campos, colores, imagen, recetas, BoxMine]
 ---
 
 Un embed es una tarjeta con título, texto, campos, color e imágenes. El [bot](/docs/api/bots-de-chat) necesita pedir `messages.embeds` en su página, y el grupo tiene que dárselo.
 
-Los ejemplos usan la [librería](/docs/api/libreria#bots-de-chat). `groupId` sale de `ctx.group.id` o de `bot.groups()`. Por HTTP, el mismo objeto va en `embeds` de `POST /bot/v1/groups/:groupId/messages`.
+Los ejemplos usan la [librería](/docs/api/libreria#bots-de-chat) y parten de esto:
 
-## Campos y límites
+```js
+import { Bot } from "boxmine";
 
-| Campo | Tipo | Límite |
-| --- | --- | --- |
-| `title` | texto | 256 |
-| `description` | texto | 4096 |
-| `url` | texto | Solo `https://`, 2048 |
-| `color` | texto | `#RRGGBB`, seis cifras |
-| `author` | `{ name, url?, iconUrl? }` | `name` obligatorio, 256. Enlaces `https://` |
-| `fields` | lista de `{ name, value, inline? }` | 25 campos. `name` 256, `value` 1024, ambos obligatorios |
-| `image` | texto | Dirección `https://` |
-| `thumbnail` | texto | Dirección `https://` |
-| `footer` | `{ text, iconUrl? }` | `text` obligatorio, 2048 |
-| `timestamp` | texto | Fecha ISO 8601 |
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+const groupId = (await bot.groups())[0].id;
+```
 
-Además:
+Para responder a un comando usa `ctx.reply` en vez de `bot.send`. Por HTTP, el mismo objeto va en `embeds` de [`POST /groups/:groupId/messages`](/docs/api/bots-api#post-messages).
 
-- Hasta **10 embeds** por mensaje.
-- Hasta **6000 caracteres** en total, sumando todos los embeds. Se cuenta el JSON completo: nombres de campos, comillas y direcciones también gastan.
+## Límites generales
+
+| Qué | Límite |
+| --- | --- |
+| Embeds por mensaje | 10 |
+| Campos por embed | 25 |
+| Caracteres en total, sumando todos los embeds | 6000 |
+
+- Los 6000 se cuentan sobre el JSON entero: nombres de campos, comillas y direcciones también gastan.
 - Un embed necesita al menos `title`, `description`, `fields`, `image`, `thumbnail`, `author` o `footer`. Solo `color`, `url` o `timestamp` no basta.
 - Los textos se recortan de espacios al principio y al final.
-- El mensaje puede llevar también `content` (2000), una `image` propia y `replyTo`.
+- El texto es plano: no hay formato Markdown.
+- El mensaje puede llevar además `content`, `image` y `replyTo`. Ver [Mensajes y grupos](/docs/api/bots-mensajes).
 
-## Qué se rechaza
+## Los campos uno a uno
 
-Si **un** embed falla, se rechaza el mensaje entero con `400` e `Invalid embeds`.
+### title
 
-| Ejemplo | Por qué |
-| --- | --- |
-| `{ color: "#22aa66" }` | No tiene nada que enseñar |
-| `{ title: "x", color: "red" }` | El color debe ser `#RRGGBB` |
-| `{ title: "x", color: "#fff" }` | Faltan cifras |
-| `{ title: "x", image: "http://ejemplo.com/a.png" }` | Solo `https://` |
-| `{ author: { iconUrl: "https://ejemplo.com/a.png" } }` | Falta `author.name` |
-| `{ fields: [{ name: "Jugadores", value: "" }] }` | `value` vacío |
-| `{ fields: [{ name: "Vidas", value: 3 }] }` | `value` debe ser texto |
-| `{ title: "x", timestamp: "ayer" }` | No es una fecha |
-
-## Ejemplos
-
-### Anuncio
+El encabezado de la tarjeta. Hasta 256 caracteres.
 
 ```js
-await bot.send(groupId, {
-  content: "Atención",
-  embeds: [
-    {
-      title: "Evento este sábado",
-      description: "Carrera de parkour a las 20:00. Hay premios.",
-      color: "#f5a623",
-      url: "https://ejemplo.com/evento",
-      footer: { text: "Equipo del servidor" },
-    },
-  ],
-});
+await bot.send(groupId, { embeds: [{ title: "Mantenimiento" }] });
 ```
 
-### Estado de servidor, con campos en línea
+### description
 
-`inline: true` pone los campos uno al lado de otro cuando caben.
+El texto principal. Hasta 4096 caracteres. Respeta los saltos de línea.
+
+```js
+await bot.send(groupId, { embeds: [{ description: "Primera línea.\nSegunda línea." }] });
+```
+
+### url
+
+Convierte el título en enlace. Solo `https://`, hasta 2048 caracteres. Sin `title` no se ve.
+
+```js
+await bot.send(groupId, { embeds: [{ title: "Ver la web", url: "https://ejemplo.com" }] });
+```
+
+### color
+
+La barra lateral. Formato `#RRGGBB`, seis cifras. No valen nombres ni `#fff`.
+
+```js
+await bot.send(groupId, { embeds: [{ title: "Todo bien", color: "#22aa66" }] });
+```
+
+### author
+
+Una línea sobre el título: `{ name, url?, iconUrl? }`. `name` es obligatorio, hasta 256. Los enlaces, `https://`. El chat de la web enseña el nombre (y el enlace), pero hoy **no dibuja** `iconUrl`.
+
+```js
+await bot.send(groupId, { embeds: [{ author: { name: "Ana", url: "https://ejemplo.com/ana" }, description: "Parche publicado." }] });
+```
+
+### fields
+
+Una lista de datos `{ name, value, inline? }`, hasta 25. `name` (256) y `value` (1024) son obligatorios y de texto. Con `inline: true` van uno al lado de otro si caben. En la web los saltos de línea dentro de un campo no se ven: usa `description` para listas.
+
+```js
+await bot.send(groupId, { embeds: [{ fields: [{ name: "Jugadores", value: "12", inline: true }, { name: "TPS", value: "20", inline: true }] }] });
+```
+
+### image
+
+Una imagen grande dentro de la tarjeta, por dirección `https://` pública. No pide `messages.images`.
+
+```js
+await bot.send(groupId, { embeds: [{ image: "https://ejemplo.com/mapa.png" }] });
+```
+
+### thumbnail
+
+Una miniatura, por dirección `https://`. La API la acepta y la guarda, pero el chat de la web hoy **no la dibuja**: no pongas ahí nada imprescindible.
+
+```js
+await bot.send(groupId, { embeds: [{ title: "Zona nueva", thumbnail: "https://ejemplo.com/logo.png" }] });
+```
+
+### footer
+
+El pie: `{ text, iconUrl? }`. `text` es obligatorio, hasta 2048. `iconUrl` es `https://`; el chat de la web hoy **no lo dibuja**.
+
+```js
+await bot.send(groupId, { embeds: [{ title: "Aviso", footer: { text: "Equipo del servidor" } }] });
+```
+
+### timestamp
+
+Una fecha ISO 8601. Sale en el pie, en la hora local de quien lee.
+
+```js
+await bot.send(groupId, { embeds: [{ title: "Copia terminada", timestamp: new Date().toISOString() }] });
+```
+
+## Recetas de embeds
+
+Cada receta tiene la versión con la librería y el JSON del cuerpo del mensaje.
+
+<details>
+<summary>Estado de servidor: campos en línea y hora</summary>
+
+Verde si está encendido; cambia el color y el texto si no.
+
+<Tabs>
+<TabItem value="js" label="Librería">
 
 ```js
 await bot.send(groupId, {
-  embeds: [
+  "embeds": [
     {
-      title: "Survival",
-      description: "El servidor está encendido.",
-      color: "#22aa66",
-      fields: [
-        { name: "CPU", value: "34 %", inline: true },
-        { name: "Memoria", value: "2,1 GB", inline: true },
-        { name: "Versión", value: "1.21.4", inline: true },
-        { name: "Cómo entrar", value: "play.ejemplo.com" },
+      "title": "Survival",
+      "description": "El servidor está encendido.",
+      "color": "#22aa66",
+      "fields": [
+        {
+          "name": "Jugadores",
+          "value": "12 / 40",
+          "inline": true
+        },
+        {
+          "name": "Versión",
+          "value": "1.21.4",
+          "inline": true
+        },
+        {
+          "name": "Cómo entrar",
+          "value": "play.ejemplo.com"
+        }
       ],
-      timestamp: new Date().toISOString(),
-    },
-  ],
+      "footer": {
+        "text": "Actualizado"
+      },
+      "timestamp": "2026-12-30T18:00:00.000Z"
+    }
+  ]
 });
 ```
 
-### Ranking
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "embeds": [
+    {
+      "title": "Survival",
+      "description": "El servidor está encendido.",
+      "color": "#22aa66",
+      "fields": [
+        {
+          "name": "Jugadores",
+          "value": "12 / 40",
+          "inline": true
+        },
+        {
+          "name": "Versión",
+          "value": "1.21.4",
+          "inline": true
+        },
+        {
+          "name": "Cómo entrar",
+          "value": "play.ejemplo.com"
+        }
+      ],
+      "footer": {
+        "text": "Actualizado"
+      },
+      "timestamp": "2026-12-30T18:00:00.000Z"
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Ranking: una lista ordenada en description</summary>
+
+Para listas largas usa `description`; los campos son 25 como máximo.
+
+<Tabs>
+<TabItem value="js" label="Librería">
 
 ```js
 const scores = [["Ana", 120], ["Leo", 95], ["Sam", 80]];
@@ -106,87 +221,479 @@ await bot.send(groupId, {
 });
 ```
 
-Para listas largas usa `description`: admite 4096 caracteres. Los campos son 25 como máximo.
+</TabItem>
+<TabItem value="json" label="JSON">
 
-### Imagen y miniatura
+```json
+{
+  "embeds": [
+    {
+      "title": "Ranking semanal",
+      "description": "1. Ana: 120 puntos\n2. Leo: 95 puntos\n3. Sam: 80 puntos",
+      "color": "#8e44ad"
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Ticket de soporte: autor, campos y número</summary>
+
+El bot no abre tickets solo; guarda tú el número.
+
+<Tabs>
+<TabItem value="js" label="Librería">
 
 ```js
 await bot.send(groupId, {
+  "embeds": [
+    {
+      "author": {
+        "name": "Ana"
+      },
+      "title": "Ticket 42",
+      "description": "No puedo entrar al servidor.",
+      "color": "#3498db",
+      "fields": [
+        {
+          "name": "Estado",
+          "value": "Abierto",
+          "inline": true
+        },
+        {
+          "name": "Prioridad",
+          "value": "Media",
+          "inline": true
+        }
+      ],
+      "footer": {
+        "text": "Soporte"
+      }
+    }
+  ]
+});
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "embeds": [
+    {
+      "author": {
+        "name": "Ana"
+      },
+      "title": "Ticket 42",
+      "description": "No puedo entrar al servidor.",
+      "color": "#3498db",
+      "fields": [
+        {
+          "name": "Estado",
+          "value": "Abierto",
+          "inline": true
+        },
+        {
+          "name": "Prioridad",
+          "value": "Media",
+          "inline": true
+        }
+      ],
+      "footer": {
+        "text": "Soporte"
+      }
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Correcto, aviso y error: tres colores en un mensaje</summary>
+
+Tres tarjetas cuentan como un solo mensaje para los límites.
+
+<Tabs>
+<TabItem value="js" label="Librería">
+
+```js
+await bot.send(groupId, {
+  "embeds": [
+    {
+      "title": "Correcto",
+      "description": "Copia de seguridad creada.",
+      "color": "#22aa66"
+    },
+    {
+      "title": "Aviso",
+      "description": "Queda poco espacio en disco.",
+      "color": "#f1c40f"
+    },
+    {
+      "title": "Error",
+      "description": "No se pudo reiniciar.",
+      "color": "#e74c3c"
+    }
+  ]
+});
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "embeds": [
+    {
+      "title": "Correcto",
+      "description": "Copia de seguridad creada.",
+      "color": "#22aa66"
+    },
+    {
+      "title": "Aviso",
+      "description": "Queda poco espacio en disco.",
+      "color": "#f1c40f"
+    },
+    {
+      "title": "Error",
+      "description": "No se pudo reiniciar.",
+      "color": "#e74c3c"
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Anuncio con imagen y enlace</summary>
+
+Cambia las direcciones por las tuyas: públicas y `https://`.
+
+<Tabs>
+<TabItem value="js" label="Librería">
+
+```js
+await bot.send(groupId, {
+  "embeds": [
+    {
+      "title": "Evento este sábado",
+      "url": "https://ejemplo.com/evento",
+      "description": "Carrera de parkour. Hay premios.",
+      "image": "https://ejemplo.com/cartel.png",
+      "color": "#f5a623",
+      "footer": {
+        "text": "Equipo del servidor"
+      }
+    }
+  ]
+});
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "embeds": [
+    {
+      "title": "Evento este sábado",
+      "url": "https://ejemplo.com/evento",
+      "description": "Carrera de parkour. Hay premios.",
+      "image": "https://ejemplo.com/cartel.png",
+      "color": "#f5a623",
+      "footer": {
+        "text": "Equipo del servidor"
+      }
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Resultado de una encuesta: barras con texto</summary>
+
+Los votos los recoges con comandos. El [ejemplo de encuesta](/docs/api/bots-ejemplos#contador-y-encuesta-con-estado) los guarda.
+
+<Tabs>
+<TabItem value="js" label="Librería">
+
+```js
+const votes = { Sí: 8, No: 2 };
+
+await bot.send(groupId, {
   embeds: [
     {
-      title: "Nueva zona abierta",
-      thumbnail: "https://ejemplo.com/logo.png",
-      image: "https://ejemplo.com/zona.png",
+      title: "¿Abrimos el domingo?",
+      description: Object.entries(votes).map(([name, n]) => `${name} ${"█".repeat(n)} ${n}`).join("\n"),
+      color: "#3498db",
+      footer: { text: "10 votos" },
     },
   ],
 });
 ```
 
-Sustituye las direcciones por las tuyas. Deben ser públicas y `https://`.
+</TabItem>
+<TabItem value="json" label="JSON">
 
-### Autor, pie y fecha
-
-```js
-await bot.send(groupId, {
-  embeds: [
+```json
+{
+  "embeds": [
     {
-      author: { name: "Ana", url: "https://ejemplo.com/ana", iconUrl: "https://ejemplo.com/ana.png" },
-      description: "Parche 2.3 publicado.",
-      footer: { text: "Notas de versión", iconUrl: "https://ejemplo.com/logo.png" },
-      timestamp: "2026-12-30T18:00:00Z",
-    },
-  ],
-});
+      "title": "¿Abrimos el domingo?",
+      "description": "Sí ████████ 8\nNo ██ 2",
+      "color": "#3498db",
+      "footer": {
+        "text": "10 votos"
+      }
+    }
+  ]
+}
 ```
 
-### Varios embeds en un mensaje
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Ayuda de comandos generada desde el bot</summary>
+
+`bot.commands` tiene los que registraste en este programa.
+
+<Tabs>
+<TabItem value="js" label="Librería">
 
 ```js
-await bot.send(groupId, {
-  embeds: [
-    { title: "Survival", description: "Encendido", color: "#22aa66" },
-    { title: "Creativo", description: "Apagado", color: "#e74c3c" },
-    { title: "Lobby", description: "Reiniciando", color: "#f1c40f" },
-  ],
-});
-```
+bot.command("ping", { description: "Comprueba el bot" }, (ctx) => ctx.reply("pong"));
 
-Un mensaje con tres tarjetas cuenta como **un** mensaje para los límites.
-
-### Colores habituales
-
-| Uso | Color |
-| --- | --- |
-| Correcto | `#22aa66` |
-| Aviso | `#f1c40f` |
-| Error | `#e74c3c` |
-| Información | `#3498db` |
-| Destacado | `#8e44ad` |
-
-### Imagen subida por el bot
-
-`image` en el **mensaje** (no en el embed) sube un archivo de tu máquina. Pide `messages.images`, pesa hasta 2 MB y es PNG, JPEG, WebP o GIF. Hay 50 al día.
-
-```js
-import { readFile } from "node:fs/promises";
-
-await bot.send(groupId, { content: "El mapa de hoy", image: await readFile("mapa.png") });
-```
-
-### Responder a un comando con embed
-
-```js
-bot.command("info", (ctx) =>
+bot.command("ayuda", { description: "Esta ayuda" }, (ctx) =>
   ctx.reply({
-    embeds: [{ title: ctx.group.name, description: `Pedido por ${ctx.user.name}`, color: "#3498db" }],
+    embeds: [
+      {
+        title: "Comandos",
+        description: bot.commands.map((c) => `${c.prefix[0]}${c.name} - ${c.description}`).join("\n"),
+        color: "#95a5a6",
+      },
+    ],
   }),
 );
+
+await bot.start();
 ```
 
-## Recortar texto ajeno
+</TabItem>
+<TabItem value="json" label="JSON">
 
-Si metes texto de usuarios en un embed, córtalo para no pasar los límites:
+```json
+{
+  "embeds": [
+    {
+      "title": "Comandos",
+      "description": "/ping - Comprueba el bot\n/ayuda - Esta ayuda",
+      "color": "#95a5a6"
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Producto de una tienda: precio, existencias y enlace</summary>
+
+El bot no cobra: el enlace lleva a tu página.
+
+<Tabs>
+<TabItem value="js" label="Librería">
+
+```js
+await bot.send(groupId, {
+  "embeds": [
+    {
+      "title": "Rango VIP",
+      "url": "https://ejemplo.com/tienda/vip",
+      "description": "Acceso a la zona VIP durante un mes.",
+      "color": "#8e44ad",
+      "fields": [
+        {
+          "name": "Precio",
+          "value": "5 EUR",
+          "inline": true
+        },
+        {
+          "name": "Duración",
+          "value": "30 días",
+          "inline": true
+        }
+      ],
+      "image": "https://ejemplo.com/vip.png"
+    }
+  ]
+});
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "embeds": [
+    {
+      "title": "Rango VIP",
+      "url": "https://ejemplo.com/tienda/vip",
+      "description": "Acceso a la zona VIP durante un mes.",
+      "color": "#8e44ad",
+      "fields": [
+        {
+          "name": "Precio",
+          "value": "5 EUR",
+          "inline": true
+        },
+        {
+          "name": "Duración",
+          "value": "30 días",
+          "inline": true
+        }
+      ],
+      "image": "https://ejemplo.com/vip.png"
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Evento con fecha: la hora de cada lector</summary>
+
+`timestamp` se muestra en la hora local de quien lee.
+
+<Tabs>
+<TabItem value="js" label="Librería">
+
+```js
+await bot.send(groupId, {
+  "embeds": [
+    {
+      "title": "Torneo de invierno",
+      "description": "Apúntate con !apunto.",
+      "color": "#1abc9c",
+      "fields": [
+        {
+          "name": "Lugar",
+          "value": "Arena principal",
+          "inline": true
+        },
+        {
+          "name": "Plazas",
+          "value": "32",
+          "inline": true
+        }
+      ],
+      "footer": {
+        "text": "Empieza"
+      },
+      "timestamp": "2027-01-09T20:00:00.000Z"
+    }
+  ]
+});
+```
+
+</TabItem>
+<TabItem value="json" label="JSON">
+
+```json
+{
+  "embeds": [
+    {
+      "title": "Torneo de invierno",
+      "description": "Apúntate con !apunto.",
+      "color": "#1abc9c",
+      "fields": [
+        {
+          "name": "Lugar",
+          "value": "Arena principal",
+          "inline": true
+        },
+        {
+          "name": "Plazas",
+          "value": "32",
+          "inline": true
+        }
+      ],
+      "footer": {
+        "text": "Empieza"
+      },
+      "timestamp": "2027-01-09T20:00:00.000Z"
+    }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+## Errores frecuentes
+
+Si **un** embed falla, se rechaza el mensaje entero con `400` e `Invalid embeds`.
+
+<details>
+<summary>Qué se rechaza y por qué</summary>
+
+| Ejemplo | Por qué |
+| --- | --- |
+| `{ color: "#22aa66" }` | No tiene nada que enseñar |
+| `{ title: "x", color: "red" }` | El color debe ser `#RRGGBB` |
+| `{ title: "x", color: "#fff" }` | Faltan cifras |
+| `{ title: "x", color: null }` | Si no quieres color, no pongas la clave |
+| `{ title: "x", image: "http://ejemplo.com/a.png" }` | Solo `https://` |
+| `{ author: { iconUrl: "https://ejemplo.com/a.png" } }` | Falta `author.name` |
+| `{ title: "x", footer: {} }` | Falta `footer.text` |
+| `{ fields: [{ name: "Jugadores", value: "" }] }` | `value` vacío |
+| `{ fields: [{ name: "Vidas", value: 3 }] }` | `value` debe ser texto |
+| `{ title: "x", timestamp: "ayer" }` | No es una fecha |
+| Un `title` de más de 256 caracteres | Se rechaza, no se recorta |
+| Once embeds, o 26 campos en uno | Pasan el máximo |
+
+Si el error es `403` con `messages.embeds`, el embed está bien: falta el permiso en el grupo.
+
+</details>
+
+<details>
+<summary>Recortar el texto de usuarios para no pasarte</summary>
 
 ```js
 const cut = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+bot.command("sugerir", { options: [{ name: "idea", type: "string", required: true }] }, (ctx) =>
+  ctx.reply({ embeds: [{ title: "Sugerencia", description: cut(String(ctx.options.idea ?? "-"), 4096) }] }),
+);
 ```
+
+</details>

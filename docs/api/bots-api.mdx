@@ -1,0 +1,887 @@
+---
+title: API HTTP de los bots
+description: Todas las rutas de /bot/v1 con sus campos, ejemplos en curl, JavaScript y Python, respuestas, errores, reintentos, límites y WebSocket
+sidebar_position: 7.15
+sidebar_class_name: ico ico-api
+keywords: [bots, API, HTTP, endpoints, nonce, eventos, cursor, WebSocket, BoxMine]
+---
+
+Esta página es para quien habla con la API sin la [librería](/docs/api/libreria#bots-de-chat). Con la librería no necesitas nada de esto.
+
+Base: `https://api.boxmineworld.com/bot/v1`.
+
+## Autenticación y respuestas
+
+Cada petición lleva el token del bot en la cabecera:
+
+```text
+Authorization: Bearer TU_TOKEN
+```
+
+Guarda el token en la variable de entorno `BOXMINE_BOT_TOKEN`. Las peticiones con cuerpo llevan además `Content-Type: application/json`.
+
+Toda respuesta es `{ "code": 200, "response": ... }` o `{ "code": 4xx, "message": "..." }`. El estado HTTP coincide con `code`. Los mensajes de error llegan en inglés.
+
+Los ejemplos de Python usan `requests` (`pip install requests`).
+
+| Ruta | Para qué | Permiso en el grupo |
+| --- | --- | --- |
+| [`GET /me`](#get-me) | Perfil, uso y límites | Ninguno |
+| [`PUT /commands`](#put-commands) | Registrar comandos | Ninguno |
+| [`GET /groups`](#get-groups) | Grupos del bot | Ninguno |
+| [`GET /groups/:groupId/members`](#get-members) | Miembros | `members.read` |
+| [`POST /groups/:groupId/messages`](#post-messages) | Enviar | `messages.send` y los del contenido |
+| [`DELETE /groups/:groupId/messages/:messageId`](#delete-message) | Borrar uno suyo | `messages.send` |
+| [`GET /events`](#get-events) | Comandos recibidos | Ninguno |
+| [`POST /interactions/:interactionId/respond`](#post-respond) | Responder un comando | `messages.send` y los del contenido |
+
+### Errores comunes a todas las rutas
+
+| Código | `message` | Qué pasa |
+| --- | --- | --- |
+| 401 | `Missing bot token` | No hay cabecera o el token no empieza por `bmb_` |
+| 401 | `Invalid bot token` | Token renovado, anulado o bot borrado |
+| 403 | `This bot is suspended` | El equipo de BoxMine lo suspendió |
+| 403 | `The owner of this bot cannot use it` | La cuenta del dueño está bloqueada |
+| 403 | `This bot is not available` | Su aplicación fue borrada |
+| 429 | `Too many requests, slow down` | Más de 120 peticiones en un minuto |
+
+## GET /me {#get-me}
+
+Devuelve el perfil del bot, su aplicación, en cuántos grupos está, lo que ha gastado hoy y sus límites. No necesita permisos ni parámetros.
+
+<details>
+<summary>Petición en curl, JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="curl" label="curl">
+
+```bash
+curl https://api.boxmineworld.com/bot/v1/me \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN"
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const res = await fetch("https://api.boxmineworld.com/bot/v1/me", {
+  headers: { Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}` },
+});
+console.log(await res.json());
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+print(requests.get("https://api.boxmineworld.com/bot/v1/me", headers=headers, timeout=30).json())
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Respuesta de ejemplo</summary>
+
+```json
+{
+  "code": 200,
+  "response": {
+    "bot": {
+      "id": "…",
+      "name": "Ayudante",
+      "handle": "ayudante",
+      "description": "Bot del grupo",
+      "avatar": null,
+      "prefix": "!",
+      "visibility": "private",
+      "permissions": ["messages.send", "commands"],
+      "commands": [{ "name": "ping", "description": "Responde pong" }],
+      "verified": false
+    },
+    "application": { "id": "…", "name": "Mis herramientas" },
+    "installs": 2,
+    "usage": { "day": "2026-12-30", "messages": 14, "images": 0, "bytes": 0, "commands": 9 },
+    "limits": { "messagesPerMinute": 20, "messagesPerDay": 500, "imagesPerDay": 50 }
+  }
+}
+```
+
+`usage` cuenta el día en UTC.
+
+</details>
+
+## PUT /commands {#put-commands}
+
+Guarda los comandos del bot. **Reemplaza la lista entera**: una lista vacía los borra todos. No pide permisos de grupo.
+
+| Campo | Tipo | Obligatorio | Notas |
+| --- | --- | --- | --- |
+| `commands` | lista | Sí | Hasta 50 |
+| `commands[].name` | texto | Sí | `a-z 0-9 _ -`, de 1 a 32, sin repetir |
+| `commands[].description` | texto | No | Hasta 100. Sin ella conserva la anterior, o queda `/nombre` |
+| `commands[].prefixes` | texto o lista | No | `"/"`, `""` o signos; hasta 5. Ver [Prefijos](/docs/api/bots-comandos#prefijos) |
+| `commands[].options` | lista | No | Hasta 10, cada una con `name`, `type`, `description` y `required?` |
+| `prefixes` | texto o lista | No | Para los comandos sin `prefixes` propio |
+
+<details>
+<summary>Petición en curl, JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X PUT https://api.boxmineworld.com/bot/v1/commands \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"commands":[{"name":"dado","description":"Tira un dado","options":[{"name":"caras","type":"integer","description":"Cuántas caras"}]}]}'
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const res = await fetch("https://api.boxmineworld.com/bot/v1/commands", {
+  method: "PUT",
+  headers: {
+    Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    commands: [
+      {
+        name: "dado",
+        description: "Tira un dado",
+        options: [{ name: "caras", type: "integer", description: "Cuántas caras" }],
+      },
+    ],
+  }),
+});
+console.log(await res.json());
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+body = {
+    "commands": [
+        {
+            "name": "dado",
+            "description": "Tira un dado",
+            "options": [{"name": "caras", "type": "integer", "description": "Cuántas caras"}],
+        }
+    ]
+}
+res = requests.put("https://api.boxmineworld.com/bot/v1/commands", headers=headers, json=body, timeout=30)
+print(res.json())
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Respuesta y errores</summary>
+
+```json
+{ "code": 200, "response": { "commands": [{ "name": "dado", "description": "Tira un dado" }], "permissions": ["messages.send", "commands"] } }
+```
+
+`permissions` son los que el bot **pide**. Si registras una palabra sin prefijo, aparece `commands.plain`.
+
+| Código | Cuándo |
+| --- | --- |
+| 400 | Algo no cumple las reglas: el mensaje empieza por `Invalid commands`. No se guarda nada |
+
+</details>
+
+## GET /groups {#get-groups}
+
+Lista los grupos donde está el bot, con lo que cada uno le ha concedido. Sin parámetros.
+
+<details>
+<summary>Petición en curl, JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="curl" label="curl">
+
+```bash
+curl https://api.boxmineworld.com/bot/v1/groups \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN"
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const res = await fetch("https://api.boxmineworld.com/bot/v1/groups", {
+  headers: { Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}` },
+});
+const { response } = await res.json();
+for (const group of response.groups) console.log(group.id, group.name, group.permissions);
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+res = requests.get("https://api.boxmineworld.com/bot/v1/groups", headers=headers, timeout=30)
+for group in res.json()["response"]["groups"]:
+    print(group["id"], group["name"], group["permissions"])
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Respuesta de ejemplo</summary>
+
+```json
+{
+  "code": 200,
+  "response": {
+    "groups": [
+      {
+        "id": "…",
+        "name": "Amigos",
+        "photo": null,
+        "permissions": ["messages.send", "commands", "members.read"],
+        "installedAt": "2026-12-20T10:00:00.000Z",
+        "members": 8
+      }
+    ]
+  }
+}
+```
+
+`members` es el número de miembros y solo aparece si el grupo dio `members.read`.
+
+</details>
+
+## GET /groups/:groupId/members {#get-members}
+
+Devuelve los miembros de un grupo. Pide `members.read` en ese grupo.
+
+| Parámetro | Dónde | Notas |
+| --- | --- | --- |
+| `groupId` | Ruta | Id de `GET /groups` o del evento |
+
+<details>
+<summary>Petición en curl, JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="curl" label="curl">
+
+```bash
+curl https://api.boxmineworld.com/bot/v1/groups/$GROUP_ID/members \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN"
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const res = await fetch(`https://api.boxmineworld.com/bot/v1/groups/${process.env.GROUP_ID}/members`, {
+  headers: { Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}` },
+});
+console.log(await res.json());
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+url = f"https://api.boxmineworld.com/bot/v1/groups/{os.environ['GROUP_ID']}/members"
+print(requests.get(url, headers=headers, timeout=30).json())
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Respuesta y errores</summary>
+
+```json
+{ "code": 200, "response": { "members": [{ "id": "…", "name": "Ana", "avatar": null, "role": "owner" }] } }
+```
+
+`role` es `owner`, `admin` o `member`.
+
+| Código | `message` |
+| --- | --- |
+| 403 | `The bot is not in this group` |
+| 403 | `The group did not accept the permission: members.read` |
+
+</details>
+
+## POST /groups/:groupId/messages {#post-messages}
+
+Envía un mensaje a un grupo. Pide `messages.send`; con `embeds` también `messages.embeds`, y con `image` también `messages.images`.
+
+| Campo | Tipo | Obligatorio | Notas |
+| --- | --- | --- | --- |
+| `content` | texto | Uno de los tres | Hasta 2000 caracteres |
+| `embeds` | lista | Uno de los tres | Ver [Embeds](/docs/api/bots-embeds) |
+| `image` | texto en base64 | Uno de los tres | PNG, JPEG, WebP o GIF, hasta 2 MB |
+| `replyTo` | id | No | Un mensaje del mismo grupo |
+| `nonce` | UUID | No | Evita publicar dos veces. Ver [Reintentos](#nonce) |
+
+<details>
+<summary>Petición en curl, JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X POST https://api.boxmineworld.com/bot/v1/groups/$GROUP_ID/messages \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"Hola grupo"}'
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const res = await fetch(`https://api.boxmineworld.com/bot/v1/groups/${process.env.GROUP_ID}/messages`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ content: "Hola grupo", nonce: crypto.randomUUID() }),
+});
+console.log(await res.json());
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, uuid, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+url = f"https://api.boxmineworld.com/bot/v1/groups/{os.environ['GROUP_ID']}/messages"
+body = {"content": "Hola grupo", "nonce": str(uuid.uuid4())}
+print(requests.post(url, headers=headers, json=body, timeout=30).json())
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Respuesta y errores</summary>
+
+```json
+{ "code": 200, "response": { "id": "…", "createdAt": "…" } }
+```
+
+Con un `nonce` repetido la respuesta añade `"repeated": true`.
+
+| Código | `message` | Cuándo |
+| --- | --- | --- |
+| 400 | `A message can have up to 2000 characters` | `content` largo |
+| 400 | `Invalid embeds` | Algún embed no vale |
+| 400 | `Invalid image`, `The image can be up to 2 MB` o `File is not a supported image (PNG, JPEG, WebP, GIF)` | La imagen |
+| 400 | `Write a message, an embed or an image` | No hay nada que enviar |
+| 400 | `Invalid message id` | `replyTo` o `nonce` no son UUID |
+| 403 | `The bot is not in this group` | |
+| 403 | `The group did not accept the permission: …` | Falta un permiso |
+| 404 | `Group not found` | |
+| 404 | `Message not found` | El `replyTo` no está en el grupo o ya no existe |
+| 429 | `The bot is sending too fast, slow down` | Más de 20 mensajes por minuto |
+| 429 | `This bot reached its daily message limit` | 500 al día |
+| 429 | `This bot reached its daily image limit` | 50 al día |
+
+</details>
+
+## DELETE /groups/:groupId/messages/:messageId {#delete-message}
+
+Borra un mensaje **que envió el bot**. Pide `messages.send`. No hay cuerpo.
+
+| Parámetro | Dónde | Notas |
+| --- | --- | --- |
+| `groupId` | Ruta | El grupo del mensaje |
+| `messageId` | Ruta | El `id` que devolvió el envío |
+
+<details>
+<summary>Petición en curl, JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X DELETE https://api.boxmineworld.com/bot/v1/groups/$GROUP_ID/messages/$MESSAGE_ID \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN"
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const url = `https://api.boxmineworld.com/bot/v1/groups/${process.env.GROUP_ID}/messages/${process.env.MESSAGE_ID}`;
+const res = await fetch(url, {
+  method: "DELETE",
+  headers: { Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}` },
+});
+console.log(await res.json());
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+url = f"https://api.boxmineworld.com/bot/v1/groups/{os.environ['GROUP_ID']}/messages/{os.environ['MESSAGE_ID']}"
+print(requests.delete(url, headers=headers, timeout=30).json())
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Respuesta y errores</summary>
+
+```json
+{ "code": 200, "message": "Deleted" }
+```
+
+Borrar dos veces el mismo mensaje también da `200`.
+
+| Código | `message` |
+| --- | --- |
+| 403 | `The bot is not in this group` |
+| 403 | `The group did not accept the permission: messages.send` |
+| 404 | `Message not found` (no existe o no es del bot) |
+
+</details>
+
+## GET /events {#get-events}
+
+Devuelve los comandos que la gente envió al bot, del más antiguo al más nuevo. Se guardan 24 horas. Pedirlos al menos una vez por minuto hace que el chat vea el bot como conectado.
+
+| Parámetro | Dónde | Notas |
+| --- | --- | --- |
+| `after` | Consulta | El último `id` que viste. Sin él, o si no es un id, llegan todos los guardados |
+| `limit` | Consulta | De 1 a 50. Por defecto 25 |
+
+<details>
+<summary>Petición en curl, JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="curl" label="curl">
+
+```bash
+curl "https://api.boxmineworld.com/bot/v1/events?limit=25" \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN"
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const res = await fetch("https://api.boxmineworld.com/bot/v1/events?limit=25", {
+  headers: { Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}` },
+});
+console.log(await res.json());
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+res = requests.get("https://api.boxmineworld.com/bot/v1/events", headers=headers, params={"limit": 25}, timeout=30)
+print(res.json())
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Respuesta de ejemplo: comando con prefijo y con barra</summary>
+
+```json
+{
+  "code": 200,
+  "response": {
+    "events": [
+      {
+        "id": "…",
+        "type": "prefix",
+        "groupId": "…",
+        "group": "Amigos",
+        "command": "tirar",
+        "payload": { "content": "!tirar 20", "args": ["20"], "prefix": "!", "options": { "caras": 20 } },
+        "user": { "id": "…", "name": "Ana" },
+        "interactionId": null,
+        "answered": false,
+        "createdAt": "…"
+      },
+      {
+        "id": "…",
+        "type": "slash",
+        "groupId": "…",
+        "group": "Amigos",
+        "command": "dado",
+        "payload": { "command": "dado", "options": { "caras": 6 }, "interactionId": "…" },
+        "user": { "id": "…", "name": "Leo" },
+        "interactionId": "…",
+        "answered": false,
+        "createdAt": "…"
+      }
+    ]
+  }
+}
+```
+
+En los de prefijo, `prefix` es `""` si fue una palabra suelta y `options` va vacío si el texto no encaja.
+
+</details>
+
+### Recorrer los eventos con un cursor
+
+El cursor es el `id` del último evento que viste. Envíalo en `after` para recibir solo los nuevos. Si guardas el cursor en un archivo, un reinicio no repite comandos.
+
+<details>
+<summary>Bucle con cursor guardado, en JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="js" label="JavaScript">
+
+```js
+import { readFileSync, writeFileSync } from "node:fs";
+
+const headers = { Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}` };
+let after = "";
+try {
+  after = readFileSync("cursor.txt", "utf8").trim();
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+
+while (true) {
+  const res = await fetch(`https://api.boxmineworld.com/bot/v1/events?after=${after}`, { headers });
+  const data = await res.json();
+  if (data.code !== 200) console.error(data.code, data.message);
+  for (const event of data.response?.events ?? []) {
+    after = event.id;
+    writeFileSync("cursor.txt", after);
+    if (!event.answered) console.log(event.command, event.user.name);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+}
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, time, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+after = open("cursor.txt").read().strip() if os.path.exists("cursor.txt") else ""
+
+while True:
+    res = requests.get("https://api.boxmineworld.com/bot/v1/events",
+                       headers=headers, params={"after": after}, timeout=30).json()
+    if res["code"] != 200:
+        print(res["code"], res.get("message"))
+    for event in res.get("response", {}).get("events", []):
+        after = event["id"]
+        with open("cursor.txt", "w") as file:
+            file.write(after)
+        if not event["answered"]:
+            print(event["command"], event["user"]["name"])
+    time.sleep(3)
+```
+
+</TabItem>
+</Tabs>
+
+Una pausa de 3 segundos son 20 peticiones por minuto, muy por debajo de las 120.
+
+</details>
+
+## POST /interactions/:interactionId/respond {#post-respond}
+
+Responde a un comando, con barra o con prefijo. `interactionId` es el **`id` del evento**. El cuerpo es el mismo que al enviar un mensaje. La respuesta sale en el grupo del comando e indica quién lo usó. Una sola respuesta por comando y durante 15 minutos.
+
+<details>
+<summary>Petición en curl, JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="curl" label="curl">
+
+```bash
+curl -X POST https://api.boxmineworld.com/bot/v1/interactions/$EVENT_ID/respond \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"pong"}'
+```
+
+</TabItem>
+<TabItem value="js" label="JavaScript">
+
+```js
+const res = await fetch(`https://api.boxmineworld.com/bot/v1/interactions/${process.env.EVENT_ID}/respond`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ content: "pong", nonce: crypto.randomUUID() }),
+});
+console.log(await res.json());
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, uuid, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+url = f"https://api.boxmineworld.com/bot/v1/interactions/{os.environ['EVENT_ID']}/respond"
+body = {"content": "pong", "nonce": str(uuid.uuid4())}
+print(requests.post(url, headers=headers, json=body, timeout=30).json())
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+<details>
+<summary>Respuesta y errores</summary>
+
+```json
+{ "code": 200, "response": { "id": "…", "createdAt": "…" } }
+```
+
+| Código | `message` | Cuándo |
+| --- | --- | --- |
+| 404 | `Interaction not found` | El id no es de un comando de este bot |
+| 409 | `This interaction was already answered` | Ya tiene respuesta |
+| 410 | `This interaction expired` | Pasaron más de 15 minutos |
+
+Además, todos los errores de [enviar un mensaje](#post-messages). Si el envío falla, el comando sigue sin respuesta y puedes reintentar.
+
+</details>
+
+## Reintentos sin enviar dos veces {#nonce}
+
+Si una petición se corta, no sabes si llegó. Genera un `nonce` (un UUID) **una vez por mensaje** y repite la petición con el mismo. La API no publica el mensaje dos veces: devuelve el primero. Vale por grupo, al enviar y al responder.
+
+La librería ya lo hace en cada llamada. Ojo: si tú vuelves a llamar a `send`, es un mensaje nuevo.
+
+<details>
+<summary>Reintento seguro en JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="js" label="JavaScript">
+
+```js
+async function sendOnce(groupId, content) {
+  const body = JSON.stringify({ content, nonce: crypto.randomUUID() }); // una sola vez
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(`https://api.boxmineworld.com/bot/v1/groups/${groupId}/messages`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body,
+        signal: AbortSignal.timeout(30_000),
+      });
+      return await res.json();
+    } catch (error) {
+      if (attempt === 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+    }
+  }
+}
+
+await sendOnce(process.env.GROUP_ID, "Copia terminada");
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, time, uuid, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+
+
+def send_once(group_id, content):
+    body = {"content": content, "nonce": str(uuid.uuid4())}  # una sola vez
+    for attempt in range(1, 4):
+        try:
+            return requests.post(f"https://api.boxmineworld.com/bot/v1/groups/{group_id}/messages",
+                                 headers=headers, json=body, timeout=30).json()
+        except requests.RequestException:
+            if attempt == 3:
+                raise
+            time.sleep(attempt)
+
+
+send_once(os.environ["GROUP_ID"], "Copia terminada")
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+## Límites y cómo esperar {#limites}
+
+| Qué | Límite |
+| --- | --- |
+| Peticiones por bot (HTTP y WebSocket juntos) | 120 por minuto |
+| Mensajes del bot en todos sus grupos | 20 por minuto |
+| Mensajes al día (UTC) | 500 |
+| Imágenes al día (UTC) | 50 |
+
+Son los valores por defecto; `GET /me` dice los tuyos. Al pasarte llega `429`. La API de bots **no envía `Retry-After`**: espera unos segundos y dobla la espera cada vez. Si el mensaje habla de un límite diario (`daily`), no insistas hasta el día siguiente.
+
+<details>
+<summary>Ejemplo de espera en JavaScript y Python</summary>
+
+<Tabs>
+<TabItem value="js" label="JavaScript">
+
+```js
+async function call(path, body) {
+  for (let wait = 2000; ; wait *= 2) {
+    const res = await fetch(`https://api.boxmineworld.com/bot/v1${path}`, {
+      method: body ? "POST" : "GET",
+      headers: {
+        Authorization: `Bearer ${process.env.BOXMINE_BOT_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: body && JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (data.code !== 429 || data.message.includes("daily") || wait > 32_000) return data;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+}
+
+console.log(await call("/me"));
+```
+
+</TabItem>
+<TabItem value="py" label="Python">
+
+```python
+import os, time, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+
+
+def call(path, body=None):
+    wait = 2
+    while True:
+        res = requests.request("POST" if body else "GET", "https://api.boxmineworld.com/bot/v1" + path,
+                               headers=headers, json=body, timeout=30).json()
+        if res["code"] != 429 or "daily" in res["message"] or wait > 32:
+            return res
+        time.sleep(wait)
+        wait *= 2
+
+
+print(call("/me"))
+```
+
+</TabItem>
+</Tabs>
+
+</details>
+
+## WebSocket: /bot/v1/gateway {#websocket}
+
+Una sola conexión para recibir comandos y enviar respuestas, en `wss://api.boxmineworld.com/bot/v1/gateway`. El primer mensaje, antes de 10 segundos, lleva el token. Nunca lo pongas en la dirección. Cada mensaje del socket es JSON. Hay un [programa completo sin librería](/docs/api/bots-ejemplos#websocket-sin-librería).
+
+```json
+{
+  "op": "identify",
+  "token": "TU_TOKEN",
+  "after": "último id de evento, opcional",
+  "prefixes": ["/", "!"],
+  "commands": [{ "name": "ping", "description": "Responde pong" }]
+}
+```
+
+Si no envías `commands`, no se toca nada.
+
+<details>
+<summary>Lo que envía el bot</summary>
+
+| Mensaje | Qué hace |
+| --- | --- |
+| `{ "op": "reply", "id": "1", "eventId": "…", "message": {} }` | Responde a un comando, una vez |
+| `{ "op": "send", "id": "2", "groupId": "…", "message": {} }` | Envía un mensaje |
+| `{ "op": "delete", "id": "3", "groupId": "…", "messageId": "…" }` | Borra uno suyo |
+| `{ "op": "thinking", "eventId": "…" }` | La gente sigue viendo que trabaja, 15 segundos más. No tiene respuesta |
+| `{ "type": "activity_check_response", "checkId": "x" }` | Cada 20 o 30 segundos. Tras un minuto sin él se cierra |
+
+`message` es el mismo cuerpo que en [enviar un mensaje](#post-messages). `id` lo eliges tú y vuelve en el resultado.
+
+</details>
+
+<details>
+<summary>Lo que recibe el bot y códigos de cierre</summary>
+
+| Mensaje | Qué es |
+| --- | --- |
+| `{ "op": "ready", "cursor": "…", "me": {}, "commandsError": "…" }` | Ya escucha. `commandsError` solo llega si los comandos no se guardaron |
+| `{ "op": "event", "event": {} }` | Un comando, como en `GET /events` |
+| `{ "op": "result", "id": "1", "code": 200, "response": {} }` | Qué pasó con lo que enviaste; si falla trae `message` |
+| `{ "op": "closed", "code": 401, "message": "…" }` | Se cierra, con el código de socket `4000 + code` |
+| `{ "op": "pong" }` | Respuesta a la comprobación |
+
+| `code` al cerrar | Qué hacer |
+| --- | --- |
+| 400 | Enviaste algo que no es JSON o repetiste `identify` |
+| 401 | Token no válido, o no te identificaste a tiempo. Revisa el token |
+| 403 | No volverá a funcionar hasta que se arregle el bot |
+| 413 | Mensaje demasiado grande |
+| 429 | Demasiadas peticiones: espera antes de volver |
+| 503 | Vuelve a conectar más tarde. También llega con más de 5 conexiones del mismo bot |
+
+</details>
+
+Existe además `/bot/v1/live`, una vista de solo escucha que usaba la librería antes de la 1.3.0. Para programas nuevos usa el gateway.

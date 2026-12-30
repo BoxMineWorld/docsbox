@@ -69,6 +69,9 @@ const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN, prefix: ["/", "."] }
 
 ### Sin librería
 
+<details>
+<summary>Registrar prefijos con curl (PUT /commands)</summary>
+
 `prefixes` de un comando admite un texto o una lista. El `prefixes` de fuera es el valor por defecto de los que no traen el suyo.
 
 ```bash
@@ -89,6 +92,8 @@ curl -X PUT https://api.boxmineworld.com/bot/v1/commands \
 Aquí `ping` responde solo a `!ping`. La respuesta es `{ "code": 200, "response": { "commands": [...], "permissions": [...] } }`. Si algo no vale, llega `400` con el motivo y **no se guarda nada**.
 
 Puedes cambiar los prefijos cuando quieras, aunque el bot esté en grupos. BoxMine [avisa a los grupos](/docs/api/bots-de-chat#aviso-de-cambios).
+
+</details>
 
 ## Ofrece un comando de menú
 
@@ -143,6 +148,9 @@ Las opciones son los datos que acompañan a un comando. Se escriben en orden, se
 
 ### Texto y comillas
 
+<details>
+<summary>Ejemplo: un recordatorio con texto libre y comillas</summary>
+
 Las comillas mantienen juntas varias palabras. Si la **última** opción es `string`, se queda con el resto de la línea.
 
 ```js
@@ -172,7 +180,53 @@ Con comillas puedes meter varias palabras en una opción que no sea la última:
 /equipo "Los Creepers" 5
 ```
 
-### Booleanos y personas
+</details>
+
+### Un ejemplo de cada tipo
+
+Cada uno funciona con la librería. Recuerda terminar con `await bot.start();`.
+
+<details>
+<summary>string: texto libre (un traductor a mayúsculas)</summary>
+
+```js
+bot.command(
+  "gritar",
+  { description: "Repite en mayúsculas", options: [{ name: "texto", type: "string", required: true }] },
+  (ctx) => {
+    const texto = String(ctx.options.texto ?? "");
+    if (!texto) return ctx.reply("Uso: /gritar hola a todos");
+    return ctx.reply(texto.toUpperCase().slice(0, 2000));
+  },
+);
+```
+
+`/gritar hola a todos` da `texto: "hola a todos"`, porque es la última opción.
+
+</details>
+
+<details>
+<summary>integer: un número entero (tabla de multiplicar)</summary>
+
+```js
+bot.command(
+  "tabla",
+  { description: "Tabla de multiplicar", options: [{ name: "numero", type: "integer", required: true }] },
+  (ctx) => {
+    const { numero } = ctx.options;
+    if (numero === undefined) return ctx.reply("Uso: !tabla 7");
+    const filas = Array.from({ length: 10 }, (_, i) => `${numero} x ${i + 1} = ${numero * (i + 1)}`);
+    return ctx.reply(filas.join("\n"));
+  },
+);
+```
+
+`/tabla siete` no llega al bot: el chat responde que `numero` debe ser un entero.
+
+</details>
+
+<details>
+<summary>boolean: sí o no (repetir, gritando o no)</summary>
 
 ```js
 bot.command(
@@ -190,7 +244,14 @@ bot.command(
     return ctx.reply(ctx.options.gritar ? texto.toUpperCase() : texto);
   },
 );
+```
 
+</details>
+
+<details>
+<summary>user: el id de una persona (ver su rol)</summary>
+
+```js
 bot.command(
   "rol",
   { description: "Rol de una persona", options: [{ name: "quien", type: "user", required: true }] },
@@ -202,7 +263,9 @@ bot.command(
 );
 ```
 
-`bot.members` pide `members.read`.
+El chat no tiene un selector de personas para comandos: quien escribe tiene que poner el **id**, y `@Ana` no sirve. Si quieres nombres, usa una opción `string` y búscalos con `bot.members`. `bot.members` pide `members.read`.
+
+</details>
 
 ### Con barra o con prefijo
 
@@ -213,6 +276,9 @@ bot.command(
 | `ctx.args`, `ctx.content` | Vacíos | Las palabras y el texto |
 
 Por eso, en comandos con prefijo, **comprueba siempre** que la opción llegó. `ctx.args` separa por espacios y no interpreta las comillas.
+
+<details>
+<summary>Ejemplo: comprobar las opciones en !sumar</summary>
 
 ```js
 bot.command(
@@ -232,9 +298,14 @@ bot.command(
 );
 ```
 
+</details>
+
 ## Esperas entre usos
 
 El servidor ya limita a 6 comandos por minuto por persona y grupo. Si un comando es caro, añade tu propia espera:
+
+<details>
+<summary>Código de la espera de 30 segundos por persona</summary>
 
 ```js
 const last = new Map();
@@ -247,6 +318,8 @@ bot.command("frase", async (ctx) => {
   return ctx.reply("El que guarda, halla.");
 });
 ```
+
+</details>
 
 ## Comandos solo para admins
 
@@ -286,7 +359,7 @@ bot.command("informe", async (ctx) => {
 
 ```js
 bot.on("error", (error, ctx) => {
-  console.error(ctx ? `/${ctx.command}: ${error.message}` : error.message);
+  console.error(ctx ? `/${ctx.command}: ${error}` : String(error));
 });
 
 bot.command("tarjeta", async (ctx) => {

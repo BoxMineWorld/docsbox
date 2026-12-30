@@ -13,8 +13,11 @@ Un bot usa su **token**, no tu [clave API](/docs/api/claves).
 | Quieres | Página |
 | --- | --- |
 | Definir comandos, prefijos, opciones y menús | [Comandos](/docs/api/bots-comandos) |
-| Enviar tarjetas con colores, campos e imágenes | [Embeds](/docs/api/bots-embeds) |
+| Llamar a la API a mano: rutas, errores, límites, WebSocket | [API HTTP](/docs/api/bots-api) |
+| Enviar tarjetas con colores, campos e imágenes, con recetas | [Embeds](/docs/api/bots-embeds) |
+| Mensajes, imágenes, respuestas, borrar, grupos y miembros | [Mensajes y grupos](/docs/api/bots-mensajes) |
 | Copiar bots completos en JavaScript, Python, PHP o curl | [Ejemplos](/docs/api/bots-ejemplos) |
+| Resolver un fallo | [Preguntas y fallos](/docs/api/bots-preguntas) |
 | Usar la librería de npm | [Librería](/docs/api/libreria#bots-de-chat) |
 
 ## Primer bot en cinco pasos
@@ -134,94 +137,11 @@ Lo que escribe el bot **no va cifrado**, y el personal de BoxMine puede leerlo e
 
 ## Referencia HTTP
 
-Base: `https://api.boxmineworld.com/bot/v1`. Cada petición lleva `Authorization: Bearer bmb_…`. Las respuestas son `{ "code": 200, "response": ... }` o `{ "code": 4xx, "message": "..." }`, y el estado HTTP coincide con `code`.
-
-| Ruta | Qué hace | `response` |
-| --- | --- | --- |
-| `GET /me` | Perfil, grupos, uso de hoy y límites | `{ bot, application, installs, usage, limits }` |
-| `PUT /commands` | Registra los comandos | `{ commands, permissions }` |
-| `GET /groups` | Grupos donde está | `{ groups: [{ id, name, photo, permissions, installedAt, members? }] }` |
-| `GET /groups/:groupId/members` | Miembros (pide `members.read`) | `{ members: [{ id, name, avatar, role }] }` |
-| `POST /groups/:groupId/messages` | Envía un mensaje | `{ id, createdAt, repeated? }` |
-| `DELETE /groups/:groupId/messages/:messageId` | Borra un mensaje del bot | |
-| `GET /events?after=ID&limit=25` | Comandos recibidos, del más antiguo al más nuevo | `{ events }` |
-| `POST /interactions/:interactionId/respond` | Responde a un comando | `{ id, createdAt }` |
-
-`members` en `GET /groups` es el número de miembros y solo aparece con `members.read`. `role` es `owner`, `admin` o `member`.
-
-### El cuerpo de un mensaje
-
-```json
-{
-  "content": "Hola grupo",
-  "embeds": [{ "title": "Estado", "description": "Todo bien", "color": "#22aa66" }],
-  "image": "base64 de un PNG, JPEG, WebP o GIF",
-  "replyTo": "id de un mensaje del mismo grupo",
-  "nonce": "uuid v4 o v7"
-}
-```
-
-- Hace falta al menos `content`, `embeds` o `image`.
-- `content`: hasta 2000 caracteres. `image`: hasta 2 MB.
-- Si repites un `nonce` en el mismo grupo, no se publica otra vez y la respuesta lleva `repeated: true`.
-
-### Eventos
-
-```json
-{
-  "id": "…",
-  "type": "prefix",
-  "groupId": "…",
-  "group": "Amigos",
-  "command": "tirar",
-  "payload": { "content": "!tirar 20", "args": ["20"], "prefix": "!", "options": { "caras": 20 } },
-  "user": { "id": "…", "name": "Ana" },
-  "interactionId": null,
-  "answered": false,
-  "createdAt": "…"
-}
-```
-
-- Con barra: `type` es `slash`, `payload` es `{ command, options, interactionId }` e `interactionId` es el `id` del evento.
-- Con signo o sin prefijo: `type` es `prefix`, `payload` es `{ content, args, prefix, options }` e `interactionId` es `null`. `options` va lleno si el texto encaja con las opciones declaradas; si no, `{}`.
-
-Para responder, usa el `id` del evento en `POST /interactions/:id/respond`. Sirve para los dos tipos. Admite **una respuesta** por comando y durante **15 minutos**. Los eventos se guardan 24 horas.
+Base: `https://api.boxmineworld.com/bot/v1`, con `Authorization: Bearer` y el token del bot. Todas las rutas, con sus campos, ejemplos y errores, están en [API HTTP de los bots](/docs/api/bots-api).
 
 ## La conexión en vivo (WebSocket)
 
-El bot puede hablar por un solo WebSocket en `wss://api.boxmineworld.com/bot/v1/gateway`: llegan los comandos y salen las respuestas. La librería lo hace por ti. Hay un [ejemplo sin librería](/docs/api/bots-ejemplos#websocket-sin-librería).
-
-El primer mensaje, en menos de 10 segundos, lleva el token (nunca lo pongas en la dirección):
-
-```json
-{
-  "op": "identify",
-  "token": "bmb_…",
-  "after": "último id de evento, opcional",
-  "prefixes": ["/", "!"],
-  "commands": [{ "name": "ping", "description": "Responde pong" }]
-}
-```
-
-Si no envías `commands`, no se toca nada. Sin `description`, un comando conserva la que tenía o recibe `/nombre`.
-
-| El bot envía | |
-| --- | --- |
-| `{ "op": "reply", "id": "1", "eventId", "message" }` | Responde a un comando, una vez |
-| `{ "op": "send", "id": "2", "groupId", "message" }` | Envía un mensaje |
-| `{ "op": "delete", "id": "3", "groupId", "messageId" }` | Borra uno de los suyos |
-| `{ "op": "thinking", "eventId" }` | La gente sigue viendo que trabaja, 15 segundos más |
-| `{ "type": "activity_check_response", "checkId": "x" }` | Cada 20–30 s. Tras un minuto sin esto se cierra |
-
-| El bot recibe | |
-| --- | --- |
-| `{ "op": "ready", "cursor", "me", "commandsError"? }` | Ya escucha. `commandsError` dice por qué no se guardaron los comandos |
-| `{ "op": "event", "event" }` | Un comando |
-| `{ "op": "result", "id", "code", "message"?, "response"? }` | Qué pasó con lo que enviaste con ese `id` |
-| `{ "op": "closed", "code", "message" }` | Se cierra, con `4000 + code`. `401` y `403` no volverán a funcionar; `503` merece otro intento |
-| `{ "op": "pong" }` | Respuesta a la comprobación |
-
-Se permiten 5 conexiones por bot.
+El bot puede recibir comandos y responder por un solo WebSocket. La librería lo hace por ti. Sin ella, mira [WebSocket](/docs/api/bots-api#websocket) y el [ejemplo sin librería](/docs/api/bots-ejemplos#websocket-sin-librería).
 
 ## Límites
 
@@ -251,3 +171,5 @@ Si el bot no está conectado (ni ha pedido eventos en el último minuto), el cha
 | `409` | Ese comando ya tiene respuesta. |
 | `410` | El comando caducó (más de 15 minutos). |
 | `429` | Has superado un límite. |
+
+Más casos en [Preguntas y fallos](/docs/api/bots-preguntas).

@@ -1,0 +1,203 @@
+---
+title: Mensajes y grupos
+description: Enviar texto e imágenes, responder, borrar, leer grupos y miembros, reaccionar a comandos y lo que un bot no puede hacer
+sidebar_position: 7.25
+sidebar_class_name: ico ico-message-circle
+keywords: [bots, mensajes, imagen, respuesta, borrar, miembros, menciones, eventos, BoxMine]
+---
+
+Todo lo que un [bot](/docs/api/bots-de-chat) puede hacer en un grupo. Los ejemplos usan la [librería](/docs/api/libreria#bots-de-chat) y parten de esto:
+
+```js
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+const groupId = (await bot.groups())[0].id;
+```
+
+Sin librería, las rutas están en [API HTTP](/docs/api/bots-api).
+
+## Qué puede y qué no puede un bot
+
+| Puede | Permiso en el grupo |
+| --- | --- |
+| Enviar texto | `messages.send` |
+| Enviar tarjetas ([embeds](/docs/api/bots-embeds)) | `messages.embeds` |
+| Enviar imágenes | `messages.images` |
+| Recibir [comandos](/docs/api/bots-comandos) | `commands` y, para palabras sueltas, `commands.plain` |
+| Borrar sus propios mensajes | `messages.send` |
+| Saber en qué grupos está | Ninguno |
+| Ver la lista de miembros | `members.read` |
+
+**No puede:**
+
+- Leer los mensajes del grupo ni el historial. Van cifrados.
+- Editar un mensaje, ni el suyo. Bórralo y envía otro.
+- Borrar mensajes de otras personas, expulsar, silenciar ni cambiar el grupo.
+- Mencionar a nadie. `@Ana` se ve como texto normal.
+- Reaccionar, fijar mensajes ni ver reacciones.
+- Escribir en privado, ni a un grupo donde no está.
+- Añadirse a un grupo por su cuenta.
+- Saber que alguien entró, salió o escribió. Solo recibe comandos.
+
+## Enviar texto
+
+Hasta 2000 caracteres. Los saltos de línea se respetan y las direcciones `http` y `https` se pueden pulsar. No hay Markdown.
+
+```js
+const sent = await bot.send(groupId, "Copia terminada.\nDetalles en https://ejemplo.com");
+console.log(sent.id);
+```
+
+Un mensaje del bot avisa a los miembros como cualquier otro, salvo a quien silenció el grupo. En un grupo con mensajes temporales, los del bot también caducan.
+
+<details>
+<summary>Partir un texto largo en varios mensajes</summary>
+
+```js
+async function sendLong(id, text) {
+  for (let i = 0; i < text.length; i += 2000) await bot.send(id, text.slice(i, i + 2000));
+}
+
+await sendLong(groupId, "línea\n".repeat(600));
+```
+
+Cada trozo cuenta para el límite de 20 mensajes por minuto.
+
+</details>
+
+## Enviar una imagen
+
+`image` en el mensaje sube un archivo tuyo: PNG, JPEG, WebP o GIF, hasta 2 MB. Pide `messages.images` y hay 50 al día.
+
+```js
+import { readFile } from "node:fs/promises";
+
+await bot.send(groupId, { content: "El mapa de hoy", image: await readFile("mapa.png") });
+```
+
+Si la imagen ya está en una web, ponla en el `image` de un [embed](/docs/api/bots-embeds#image): no pide `messages.images` ni gasta ese límite.
+
+<details>
+<summary>Sin librería: la imagen en base64, en Python</summary>
+
+```python
+import base64, os, requests
+
+headers = {"Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"]}
+with open("mapa.png", "rb") as file:
+    image = base64.b64encode(file.read()).decode()
+url = f"https://api.boxmineworld.com/bot/v1/groups/{os.environ['GROUP_ID']}/messages"
+print(requests.post(url, headers=headers, json={"image": image}, timeout=60).json())
+```
+
+</details>
+
+## Responder
+
+Hay dos formas distintas.
+
+**Responder a un comando** (`ctx.reply`). Sale en el grupo con una nota de quién usó el comando. Solo la primera cuenta como respuesta; las siguientes son mensajes normales.
+
+**Citar un mensaje** (`replyTo`). El mensaje citado debe ser del mismo grupo. El bot solo conoce los ids de **sus propios** mensajes, los que devuelve cada envío: los comandos no traen el id del mensaje.
+
+```js
+const first = await bot.send(groupId, "Empieza el torneo.");
+await bot.send(groupId, { content: "Cambio de hora: a las 21:00.", replyTo: first.id });
+```
+
+Si el mensaje citado ya no existe, la API responde `404`.
+
+## Borrar
+
+Un bot borra solo lo que él envió. Guarda el `id` si luego quieres quitarlo.
+
+```js
+const sent = await bot.send(groupId, "Este aviso dura un minuto.");
+setTimeout(() => bot.deleteMessage(groupId, sent.id).catch(console.error), 60_000);
+```
+
+Borrar un mensaje ya borrado no da error.
+
+<details>
+<summary>Cambiar un marcador: borrar el anterior y enviar el nuevo</summary>
+
+```js
+let last;
+
+async function board(text) {
+  if (last) await bot.deleteMessage(groupId, last);
+  last = (await bot.send(groupId, text)).id;
+}
+
+await board("Marcador: 0 a 0");
+await board("Marcador: 1 a 0");
+```
+
+Cada cambio gasta un mensaje de los 20 por minuto.
+
+</details>
+
+## Menciones
+
+El bot no puede mencionar ni avisar a una persona en concreto. Escribir su nombre es texto normal. Para saber a quién se refiere alguien, usa una [opción de comando](/docs/api/bots-comandos#opciones) y compárala con la lista de miembros.
+
+## Grupos
+
+`bot.groups()` devuelve los grupos donde está, con `id`, `name`, `photo`, `permissions`, `installedAt` y, con `members.read`, `members` (cuántos son).
+
+```js
+for (const group of await bot.groups()) {
+  console.log(group.name, group.permissions.join(", "), group.members ?? "miembros ocultos");
+}
+```
+
+<details>
+<summary>Enviar un aviso a todos los grupos sin pasar el límite</summary>
+
+```js
+for (const group of await bot.groups()) {
+  try {
+    await bot.send(group.id, "Mantenimiento a las 23:00 UTC.");
+  } catch (error) {
+    console.error(group.name, error.message);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 3500));
+}
+```
+
+Con 3,5 segundos entre envíos no pasas de 20 por minuto.
+
+</details>
+
+## Miembros
+
+Con `members.read`, `bot.members(groupId)` devuelve `{ id, name, avatar, role }` de cada uno. `role` es `owner`, `admin` o `member`.
+
+```js
+const members = await bot.members(groupId);
+const staff = members.filter((m) => m.role !== "member").map((m) => m.name);
+console.log(staff);
+```
+
+Sin el permiso, falla con `403`.
+
+## Reaccionar a lo que pasa
+
+El único evento que llega es **un comando**. No hay eventos de entrada, salida, mensaje, reacción ni borrado.
+
+| Quieres | Cómo |
+| --- | --- |
+| Actuar cuando alguien usa un comando | `bot.command(...)` |
+| Atender los que no tienen función propia | `bot.on("command", ...)` |
+| Saber que el bot se conectó o se cortó | `bot.on("ready" \| "disconnect" \| "reconnect", ...)` |
+| Ver los fallos | `bot.on("error", ...)` |
+| Actuar a una hora | Un temporizador en tu programa |
+| Notar miembros nuevos | Consultar `bot.members` cada cierto tiempo: [ejemplo](/docs/api/bots-ejemplos#bienvenida-a-miembros-nuevos) |
+
+## Qué ve el grupo de los comandos
+
+- Un comando con barra o con signo no se publica como mensaje. Los demás saben de él por la respuesta del bot.
+- Una palabra suelta sí se ve, y el bot recibe una copia.
+- Si respondes con `bot.send` en lugar de `ctx.reply`, el grupo no verá quién pidió nada.
+- Quien manda el comando ve si el bot no está conectado o no respondió.
