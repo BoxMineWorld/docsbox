@@ -39,18 +39,13 @@ El token es la contraseña del bot. Empieza por `bmb_`.
 Solo el dueño o un admin del grupo puede añadir bots.
 
 1. Abre el bot y mira qué permisos pide.
-2. Añádelo desde el grupo y acepta **exactamente esos permisos**.
+2. Añádelo desde el grupo y elige cuáles de esos permisos le concedes ([cómo funcionan los permisos](#permisos)).
 
 - **Privado** (por defecto): solo tú y las personas con las que compartes el bot lo añadís a grupos.
-- **Público**: aparece en Explorar y cualquier dueño o admin de un grupo puede añadirlo tras aceptar sus permisos.
+- **Público**: aparece en Explorar y cualquier dueño o admin de un grupo puede añadirlo y elegir sus permisos en ese grupo.
 - Cuando un bot llega a **5 grupos** (por defecto), necesita verificación para entrar en más. Pídela desde la página del bot; el equipo de BoxMine la revisa.
 - El grupo ve un aviso cuando un bot entra o sale, y puede quitarlo desde sus detalles.
 - Mientras el bot esté en algún grupo no puedes cambiar su prefijo. Quítalo de los grupos primero.
-
-### Si cambias los permisos del bot
-
-- **Un permiso que añades** no funciona en los grupos donde ya está hasta que el dueño o un admin de cada grupo vuelva a añadir el bot y lo acepte. Mientras tanto sigue con los que tenía.
-- **Un permiso que quitas** deja de funcionar al momento en todos los grupos.
 
 ## Compartir el bot
 
@@ -69,6 +64,12 @@ Quien haya visto el token puede usarlo aunque lo quites. Renuévalo al quitar a 
 :::
 
 ## Permisos
+
+Los permisos se eligen **en cada grupo**: quien añade el bot concede solo los que quiere de entre los que el bot pide, y puede cambiarlos después desde los detalles del grupo. Si el bot pasa a pedir un permiso nuevo, cada grupo decide si se lo da.
+
+También se elige en cada grupo quién puede usar sus comandos: todo el mundo o solo los admins.
+
+Si al bot le falta un permiso, la API rechaza la acción y le dice cuál falta.
 
 | Permiso | Permite |
 |---|---|
@@ -154,7 +155,7 @@ Este programa responde a `!ping` y a `/roll`. El bot registra sus comandos solo 
 
 1. Crea el bot.
 2. Guarda el token que te da en `BOXMINE_BOT_TOKEN`.
-3. Añade el bot a un grupo con los permisos que pide.
+3. Añade el bot a un grupo y concede los permisos que necesita.
 4. Escribe `!ping` en el grupo. El bot responde.
 
 Con la [librería](/docs/api/libreria#bots-de-chat) (`npm install boxmine`) los comandos llegan al momento:
