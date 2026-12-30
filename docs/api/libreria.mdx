@@ -70,27 +70,36 @@ Si se corta la conexión, vuelve sola.
 
 ## Bots de chat
 
-[Crea el bot](/docs/api/bots-de-chat#crear-el-bot), guarda su token y añádelo a un grupo. Este bot responde a `!ping` y a `/roll`, que necesita una opción entera llamada `sides`:
+[Crea el bot](/docs/api/bots-de-chat#crear-el-bot), guarda su token y añádelo a un grupo. Solo necesitas el token del bot, no una clave API. El bot usa una sola conexión WebSocket (`/bot/v1/gateway`) para todo: por ella llegan los comandos y salen las respuestas. Si se corta, se conecta otra vez solo y no pierde ningún comando; si no hay conexión, las respuestas van por HTTP. No hay nada que configurar.
+
+Los comandos se registran solos cuando el bot se conecta: no hace falta copiar ningún JSON a la página del bot. Este responde a `!ping` y a `/roll`:
 
 ```js title="bot.mjs"
 import { Bot } from "boxmine";
 
 const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
 
-bot.command("ping", (ctx) => ctx.reply(`Pong, ${ctx.user.name}!`));
+bot.command("ping", (ctx) => ctx.reply("pong"));
 
-bot.command("roll", (ctx) => {
-  const sides = Number(ctx.options.sides);
-  return ctx.reply({
-    embeds: [{ title: "Dado", description: `Sacaste ${1 + Math.floor(Math.random() * sides)}` }],
-  });
-});
+bot.command(
+  "roll",
+  {
+    description: "Tira un dado",
+    options: [{ name: "caras", type: "integer", description: "Cuántas caras" }],
+  },
+  async (ctx) => {
+    const caras = Number(ctx.options.caras ?? 6);
+    return ctx.reply(`Sacaste ${1 + Math.floor(Math.random() * caras)} (d${caras})`);
+  },
+);
 
 bot.on("ready", (me) => console.log(`${me.bot.name} está en ${me.installs} grupos`));
 bot.on("error", (error) => console.error(error.message));
 
 await bot.start();
 ```
+
+Los tipos de opción son `string`, `integer`, `boolean` y `user`. Con `required: true`, la opción es obligatoria. Mientras un comando se ejecuta, la gente ve que el bot está trabajando en él hasta que responde con `ctx.reply`.
 
 Los comandos le llegan al momento, y tras un corte recibe los que se perdió. Solo atiende los que se mandan después de arrancar.
 
