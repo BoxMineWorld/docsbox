@@ -109,7 +109,7 @@ print(requests.get("https://api.boxmineworld.com/bot/v1/me", headers=headers, ti
     "application": { "id": "…", "name": "Mis herramientas" },
     "installs": 2,
     "usage": { "day": "2026-12-30", "messages": 14, "images": 0, "bytes": 0, "commands": 9 },
-    "limits": { "messagesPerMinute": 20, "messagesPerDay": 500, "imagesPerDay": 50 }
+    "limits": { "messagesPerMinute": 20, "messagesPerDay": 500, "imagesPerDay": 50, "commands": 200 }
   }
 }
 ```
@@ -124,7 +124,7 @@ Guarda los comandos del bot. **Reemplaza la lista entera**: una lista vacía los
 
 | Campo | Tipo | Obligatorio | Notas |
 | --- | --- | --- | --- |
-| `commands` | lista | Sí | Hasta 50 |
+| `commands` | lista | Sí | Hasta 200, o lo que diga `limits.commands` en `GET /me` |
 | `commands[].name` | texto | Sí | `a-z 0-9 _ -`, de 1 a 32, sin repetir |
 | `commands[].description` | texto | No | Hasta 100. Sin ella conserva la anterior, o queda `/nombre` |
 | `commands[].prefixes` | texto o lista | No | `"/"`, `""` o signos; hasta 5. Ver [Prefijos](/docs/api/bots-comandos#prefijos) |
@@ -775,8 +775,9 @@ send_once(os.environ["GROUP_ID"], "Copia terminada")
 | Mensajes del bot en todos sus grupos | 20 por minuto |
 | Mensajes al día (UTC) | 500 |
 | Imágenes al día (UTC) | 50 |
+| Comandos guardados | 200 |
 
-Son los valores por defecto; `GET /me` dice los tuyos. Al pasarte llega `429`. La API de bots **no envía `Retry-After`**: espera unos segundos y dobla la espera cada vez. Si el mensaje habla de un límite diario (`daily`), no insistas hasta el día siguiente.
+Son los valores por defecto; `GET /me` dice los tuyos. BoxMine puede subirlos a un bot concreto, por ejemplo uno verificado. Al pasarte llega `429`. La API de bots **no envía `Retry-After`**: espera unos segundos y dobla la espera cada vez. Si el mensaje habla de un límite diario (`daily`), no insistas hasta el día siguiente.
 
 <details>
 <summary>Ejemplo de espera en JavaScript y Python</summary>

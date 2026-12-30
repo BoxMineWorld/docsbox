@@ -600,6 +600,12 @@
                   "bio": {
                     "type": "string"
                   },
+                  "birthday": {
+                    "type": "string"
+                  },
+                  "showBirthday": {
+                    "type": "boolean"
+                  },
                   "socialLinks": {
                     "type": "object",
                     "properties": {
@@ -14820,6 +14826,222 @@
         }
       }
     },
+    "/client/social/friends/followers": {
+      "get": {
+        "operationId": "getSocialFriendsFollowers",
+        "tags": [
+          "Social"
+        ],
+        "summary": "Quién te sigue",
+        "x-scope": "social.read",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 200,
+                      "type": "number"
+                    },
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "users": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "page": {
+                              "type": "number"
+                            },
+                            "limit": {
+                              "type": "number"
+                            },
+                            "total": {
+                              "type": "number"
+                            },
+                            "totalPages": {
+                              "type": "number"
+                            },
+                            "hasNext": {
+                              "type": "boolean"
+                            },
+                            "hasPrev": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "page",
+                            "limit",
+                            "total",
+                            "totalPages",
+                            "hasNext",
+                            "hasPrev"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "users",
+                        "pagination"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "response"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/client/social/friends/following": {
+      "get": {
+        "operationId": "getSocialFriendsFollowing",
+        "tags": [
+          "Social"
+        ],
+        "summary": "A quién sigues",
+        "x-scope": "social.read",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 200,
+                      "type": "number"
+                    },
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "users": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "page": {
+                              "type": "number"
+                            },
+                            "limit": {
+                              "type": "number"
+                            },
+                            "total": {
+                              "type": "number"
+                            },
+                            "totalPages": {
+                              "type": "number"
+                            },
+                            "hasNext": {
+                              "type": "boolean"
+                            },
+                            "hasPrev": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "page",
+                            "limit",
+                            "total",
+                            "totalPages",
+                            "hasNext",
+                            "hasPrev"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "users",
+                        "pagination"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "response"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
     "/client/social/users/search": {
       "get": {
         "operationId": "getSocialUsersSearch",
@@ -15105,7 +15327,66 @@
         "tags": [
           "Social"
         ],
-        "summary": "Eliminar un amigo",
+        "summary": "Dejar de seguir",
+        "x-scope": "social.write",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": 200,
+                      "type": "number"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        }
+      }
+    },
+    "/client/social/friends/{userId}/follower": {
+      "delete": {
+        "operationId": "deleteSocialFriendsUserIdFollower",
+        "tags": [
+          "Social"
+        ],
+        "summary": "Quitar a un seguidor",
         "x-scope": "social.write",
         "security": [
           {

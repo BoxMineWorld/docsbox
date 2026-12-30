@@ -24,7 +24,7 @@ const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
 | Nombre | `a-z`, números, `_` o `-`. De 1 a 32 caracteres. Único en el bot. En minúsculas |
 | Descripción | Hasta 100 caracteres; lo que sobra se corta |
 | Opciones | Hasta 10 por comando |
-| Comandos | Hasta 50 por bot |
+| Comandos | Hasta 200 por bot (por defecto; el tuyo sale en `limits.commands` de [`GET /me`](/docs/api/bots-api)) |
 
 La gente puede escribirlo con mayúsculas: `!PING` funciona igual que `!ping`.
 

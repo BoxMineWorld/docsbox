@@ -52,7 +52,7 @@ Para cambiar el correo hay que mandar también `currentPassword` o `code` (el c�
 
 ## Cambiar la biografía y las redes {#patchAccountProfileSocial}
 
-<Endpoint {...{"method":"patch","path":"/client/account/profile-social","scope":"account.write","params":[],"fields":[{"name":"bio","type":"string","required":false},{"name":"socialLinks","type":"object","required":false},{"name":"socialLinks.youtube","type":"string","required":false},{"name":"socialLinks.instagram","type":"string","required":false},{"name":"socialLinks.tiktok","type":"string","required":false},{"name":"socialLinks.x","type":"string","required":false}],"body":{"bio":"Constructor de granjas","socialLinks":{"youtube":"@steve"}},"status":200,"response":{"code":200,"message":"string"}}} />
+<Endpoint {...{"method":"patch","path":"/client/account/profile-social","scope":"account.write","params":[],"fields":[{"name":"bio","type":"string","required":false},{"name":"birthday","type":"string","required":false},{"name":"showBirthday","type":"boolean","required":false},{"name":"socialLinks","type":"object","required":false},{"name":"socialLinks.youtube","type":"string","required":false},{"name":"socialLinks.instagram","type":"string","required":false},{"name":"socialLinks.tiktok","type":"string","required":false},{"name":"socialLinks.x","type":"string","required":false}],"body":{"bio":"Constructor de granjas","socialLinks":{"youtube":"@steve"}},"status":200,"response":{"code":200,"message":"string"}}} />
 
 ## Ver tus insignias {#getAccountBadges}
 

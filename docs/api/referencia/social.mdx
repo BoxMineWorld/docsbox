@@ -16,6 +16,14 @@ Amigos, grupos y mensajes.
 
 <Endpoint {...{"method":"get","path":"/client/social/friends","scope":"social.read","params":[{"name":"page","in":"query","type":"number","required":false},{"name":"limit","in":"query","type":"number","required":false}],"fields":[],"status":200,"response":{"code":200,"response":{"friends":["…"],"incoming":["…"],"outgoing":["…"],"pagination":{"page":"number","limit":"number","total":"number","totalPages":"number","hasNext":"boolean","hasPrev":"boolean"}}}}} />
 
+## Quién te sigue {#getSocialFriendsFollowers}
+
+<Endpoint {...{"method":"get","path":"/client/social/friends/followers","scope":"social.read","params":[{"name":"page","in":"query","type":"number","required":false},{"name":"limit","in":"query","type":"number","required":false}],"fields":[],"status":200,"response":{"code":200,"response":{"users":["…"],"pagination":{"page":"number","limit":"number","total":"number","totalPages":"number","hasNext":"boolean","hasPrev":"boolean"}}}}} />
+
+## A quién sigues {#getSocialFriendsFollowing}
+
+<Endpoint {...{"method":"get","path":"/client/social/friends/following","scope":"social.read","params":[{"name":"page","in":"query","type":"number","required":false},{"name":"limit","in":"query","type":"number","required":false}],"fields":[],"status":200,"response":{"code":200,"response":{"users":["…"],"pagination":{"page":"number","limit":"number","total":"number","totalPages":"number","hasNext":"boolean","hasPrev":"boolean"}}}}} />
+
 ## Buscar usuarios por nombre {#getSocialUsersSearch}
 
 <Endpoint {...{"method":"get","path":"/client/social/users/search","scope":"social.read","params":[{"name":"q","in":"query","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"response":{"users":["…"]}}}} />
@@ -38,9 +46,13 @@ Cómo se ve tu perfil desde fuera: bio, enlaces sociales, insignias y si está p
 
 <Endpoint {...{"method":"post","path":"/client/social/friends/{userId}/decline","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"message":"string"}}} />
 
-## Eliminar un amigo {#deleteSocialFriendsUserId}
+## Dejar de seguir {#deleteSocialFriendsUserId}
 
 <Endpoint {...{"method":"delete","path":"/client/social/friends/{userId}","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"message":"string"}}} />
+
+## Quitar a un seguidor {#deleteSocialFriendsUserIdFollower}
+
+<Endpoint {...{"method":"delete","path":"/client/social/friends/{userId}/follower","scope":"social.write","params":[{"name":"userId","in":"path","type":"string","required":true}],"fields":[],"status":200,"response":{"code":200,"message":"string"}}} />
 
 ## Listar conversaciones {#getSocialConversations}
 
