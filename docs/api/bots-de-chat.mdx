@@ -60,6 +60,8 @@ En **Personas**, dentro de la página del bot, añade a quien te ayude con él. 
 - **Gestionar sus grupos:** añadirlo y quitarlo. Activado al empezar.
 - **Renovar el token**, o anularlo. Desactivado al empezar. Para renovarlo usa el código de dos pasos de su propia cuenta.
 
+Quien tiene el token hace funcionar el bot, así que también registra sus comandos.
+
 Borrar el bot y compartirlo con más gente es solo cosa del dueño.
 
 :::warning
@@ -83,7 +85,13 @@ Hay dos formas de dar un comando en un grupo:
 - **Con barra:** `/roll 20`. El bot define sus comandos y sus opciones.
 - **Con prefijo:** el prefijo del bot, sin espacio y seguido del nombre del comando: `!ping`. Las palabras que vienen después llegan al bot como `args`.
 
-Un comando tiene un **nombre** (letras, números, `_` o `-`; de 1 a 32 caracteres; único en el bot), una **descripción** (hasta 100 caracteres) y hasta 10 **opciones**. Cada opción es de tipo `string`, `integer`, `boolean` o `user`, y puede ser obligatoria. Un bot tiene hasta 20 comandos.
+El programa del bot registra sus comandos cuando se conecta. También se pueden escribir a mano en la página del bot. Los que registra el programa se reemplazan cada vez que se conecta; los de la página se quedan, salvo que el programa tenga uno con el mismo nombre, y si editas en la página uno del programa, deja de serlo hasta que vuelva a conectarse.
+
+Al escribir `/` en un grupo se ve la lista de los comandos de todos sus bots.
+
+Un comando tiene un **nombre** (letras, números, `_` o `-`; de 1 a 32 caracteres; único en el bot), una **descripción** (hasta 100 caracteres) y hasta 10 **opciones**. Cada opción es de tipo `string`, `integer`, `boolean` o `user`, y puede ser obligatoria. Un bot tiene hasta 50 comandos.
+
+Los valores llegan en el orden de las opciones. Las comillas mantienen juntas las palabras (`"dos palabras"`), y si la última opción es `string`, se queda con el resto de la línea, hasta 1500 caracteres.
 
 El prefijo tiene de 1 a 3 caracteres, todos de este conjunto: `! $ % & + = ~ ^ | ; >`. No puede llevar letras, números, emojis ni `@`.
 
@@ -92,6 +100,39 @@ El prefijo tiene de 1 a 3 caracteres, todos de este conjunto: `! $ % & + = ~ ^ |
 Los mensajes normales siguen cifrados y el bot **no los lee**. Solo recibe los comandos: un mensaje que empieza por `/` o por el prefijo de un bot del grupo se envía al bot como comando, y no aparece como mensaje normal del chat.
 
 Lo que escribe el bot **no va cifrado**, y el personal de BoxMine puede leerlo en la base de datos.
+
+## La conexión del bot
+
+Si no usas la [librería](/docs/api/libreria), el bot habla con un WebSocket en `/bot/v1/gateway`. Es una sola conexión para todo: por ella llegan los comandos y salen las respuestas, más rápido que una petición para cada una. Todos los mensajes son JSON. El primero, en menos de 10 segundos, lleva el token (nunca la dirección, que acaba en los registros):
+
+```json
+{
+  "op": "identify",
+  "token": "bmb_…",
+  "after": "<último id de evento, opcional>",
+  "commands": [{ "name": "roll", "description": "Tira un dado", "options": [] }]
+}
+```
+
+`commands` reemplaza a los que el programa registró antes; si no lo pones, no toca ninguno. Sin `description`, un comando conserva la que tenía o recibe su nombre.
+
+| Lo que envía el bot | |
+| --- | --- |
+| `{ "op": "reply", "id": "1", "eventId", "message" }` | Responde a un comando, una vez, con barra o con prefijo. `message` es el cuerpo de un mensaje |
+| `{ "op": "send", "id": "2", "groupId", "message" }` | Envía un mensaje |
+| `{ "op": "delete", "id": "3", "groupId", "messageId" }` | Borra uno de los suyos |
+| `{ "op": "thinking", "eventId" }` | La gente sigue viendo que trabaja en él, 15 segundos más |
+| `{ "type": "activity_check_response", "checkId": "x" }` | Cada 20–30 s; la conexión se cierra tras un minuto sin esto |
+
+| Lo que recibe | |
+| --- | --- |
+| `{ "op": "ready", "cursor", "me", "commandsError"? }` | Escucha desde aquí. `me` es lo que devuelve `GET /me`; `commandsError` dice por qué no se guardaron los comandos |
+| `{ "op": "event", "event" }` | Un comando, como en `GET /events` |
+| `{ "op": "result", "id", "code", "message"?, "response"? }` | Qué pasó con el mensaje de ese `id` |
+| `{ "op": "closed", "code", "message" }` | Se cierra, con `4000 + code`. `401` y `403` no volverán a funcionar; `503` merece otro intento |
+| `{ "op": "pong" }` | Respuesta a la comprobación |
+
+Los límites, permisos y errores son los de esta página, y cada mensaje comprueba el token otra vez. Se permiten 5 conexiones por bot.
 
 ## Límites
 
@@ -109,9 +150,9 @@ Si te pasas de un límite, la API responde `429`.
 
 ## Ejemplo completo
 
-Este programa responde a `!ping` y a `/roll`. Hace falta un comando `roll` con una opción entera y obligatoria llamada `sides`, para que el dado tenga caras.
+Este programa responde a `!ping` y a `/roll`. El bot registra sus comandos solo al conectarse; no hace falta copiarlos en su página. El comando `roll` se registra con una opción entera y obligatoria llamada `sides`, para que el dado tenga caras.
 
-1. Crea el bot. `ping` ya viene creado.
+1. Crea el bot.
 2. Guarda el token que te da en `BOXMINE_BOT_TOKEN`.
 3. Añade el bot a un grupo con los permisos que pide.
 4. Escribe `!ping` en el grupo. El bot responde.
@@ -124,10 +165,17 @@ import { Bot } from "boxmine";
 const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
 
 bot.command("ping", (ctx) => ctx.reply(`Pong, ${ctx.user.name}!`));
-bot.command("roll", (ctx) => {
-  const sides = Number(ctx.options.sides);
-  return ctx.reply(`Sacaste ${1 + Math.floor(Math.random() * sides)} (d${sides})`);
-});
+bot.command(
+  "roll",
+  {
+    description: "Tira un dado",
+    options: [{ name: "sides", type: "integer", description: "Cuántas caras", required: true }],
+  },
+  async (ctx) => {
+    const sides = Number(ctx.options.sides);
+    return ctx.reply(`Sacaste ${1 + Math.floor(Math.random() * sides)} (d${sides})`);
+  },
+);
 
 await bot.start();
 ```
@@ -179,6 +227,8 @@ poll();
 Los comandos de barra tienen 15 minutos para recibir respuesta. Los de prefijo se contestan con un mensaje normal al grupo, como en el ejemplo.
 
 ## Si algo falla
+
+Si el bot no responde a un comando, el chat dice que no está conectado. Arranca su programa.
 
 | Código | Qué pasa |
 |---|---|
