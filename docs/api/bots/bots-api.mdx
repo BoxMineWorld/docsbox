@@ -1,7 +1,8 @@
 ---
 title: API HTTP de los bots
 description: Todas las rutas de /bot/v1 con sus campos, ejemplos en curl, JavaScript y Python, respuestas, errores, reintentos, límites y WebSocket
-sidebar_position: 7.15
+sidebar_position: 5
+slug: /api/bots-api
 sidebar_class_name: ico ico-api
 keywords: [bots, API, HTTP, endpoints, nonce, eventos, cursor, WebSocket, BoxMine]
 ---
@@ -274,7 +275,7 @@ for group in res.json()["response"]["groups"]:
 
 </details>
 
-## GET /groups/:groupId/members {#get-members}
+## GET /groups/\:groupId/members {#get-members}
 
 Devuelve los miembros de un grupo. Pide `members.read` en ese grupo.
 
@@ -335,7 +336,7 @@ print(requests.get(url, headers=headers, timeout=30).json())
 
 </details>
 
-## POST /groups/:groupId/messages {#post-messages}
+## POST /groups/\:groupId/messages {#post-messages}
 
 Envía un mensaje a un grupo. Pide `messages.send`; con `embeds` también `messages.embeds`, y con `image` también `messages.images`.
 
@@ -418,7 +419,7 @@ Con un `nonce` repetido la respuesta añade `"repeated": true`.
 
 </details>
 
-## DELETE /groups/:groupId/messages/:messageId {#delete-message}
+## DELETE /groups/\:groupId/messages/\:messageId {#delete-message}
 
 Borra un mensaje **que envió el bot**. Pide `messages.send`. No hay cuerpo.
 
@@ -634,7 +635,7 @@ Una pausa de 3 segundos son 20 peticiones por minuto, muy por debajo de las 120.
 
 </details>
 
-## POST /interactions/:interactionId/respond {#post-respond}
+## POST /interactions/\:interactionId/respond {#post-respond}
 
 Responde a un comando, con barra o con prefijo. `interactionId` es el **`id` del evento**. El cuerpo es el mismo que al enviar un mensaje. La respuesta sale en el grupo del comando e indica quién lo usó. Una sola respuesta por comando y durante 15 minutos.
 

@@ -1,0 +1,10 @@
+{
+  "label": "Bots de chat",
+  "position": 6.5,
+  "className": "ico ico-robot",
+  "collapsed": false,
+  "link": {
+    "type": "doc",
+    "id": "api/bots/bots-de-chat"
+  }
+}
