@@ -11,6 +11,8 @@ Habla con tus amigos de BoxMine sin salir de la web ni de la app.
 
 <Shot name="chat" alt="Chats de BoxMine con una conversación abierta" />
 
+También están los [canales y comunidades](/docs/dashboard/comunidades), los [estados](/docs/dashboard/estados) y los [eventos y calendario](/docs/dashboard/calendario).
+
 - **Añadir a alguien:** pulsa «Agregar», busca su nombre y envía la solicitud. Al aceptarla podéis hablar.
 - **Enviar archivos:** fotos, vídeos, notas de voz y documentos de hasta 10 MB.
 - **Regalar:** con el icono del regalo compras BoxCoins o saldo para un amigo. En un grupo, primero eliges para quién es.
@@ -23,12 +25,19 @@ Pulsa «Grupo» en tus chats, ponle un nombre y elige a quién invitas. Caben **
 
 - **Nadie entra sin querer:** tus amigos reciben una invitación y deciden si se unen.
 - **Quien entra después** ve lo que se escribe desde ese momento, no lo anterior.
-- **Permisos:** quien crea el grupo puede dar permisos de admin. Los admins invitan, cambian el nombre y la foto, activan los [mensajes temporales](#mensajes-temporales), sacan a alguien o eliminan mensajes de otros.
+- **Permisos:** quien crea el grupo puede dar permisos de admin. Los admins invitan, cambian el nombre y la foto y activan los [mensajes temporales](#mensajes-temporales).
 - **Salir:** abre los detalles del grupo y pulsa «Salir del grupo». Si se va quien lo creó, el grupo pasa a un admin o a la persona que más tiempo lleva.
 
 Los mensajes y archivos del grupo se guardan cifrados igual que en un chat de dos. El nombre y la foto del grupo no van cifrados: los ven quienes están dentro y a quienes invitas.
 
 Un grupo también puede tener [bots de chat](/docs/api/bots-de-chat) que responden a comandos.
+
+## Dirigir un grupo
+
+- **Tocar a una persona:** abre una hoja con su foto, nombre y rol. Puedes ver su perfil y escribirle si es amigo tuyo. El dueño puede hacerla admin o quitarle el rol y dejarle el grupo en su cargo, con confirmación previa. Quien dirige el grupo y tiene más rango que esa persona puede silenciarla (1 hora, 8 horas, 24 horas, 7 días o hasta que lo levantes), sacarla o banearla, y al banearla borrar también sus mensajes. Los admins no pueden tocar al dueño ni a otros admins.
+- **Lista de baneados:** está en los detalles del grupo y desde ella se levanta el ban. Quien está baneado no puede volver por invitación, enlace ni comunidad.
+- **Quién puede escribir:** el dueño elige si escriben todos o solo los admins. Quien no puede escribir sigue leyendo y reaccionando, pero no envía mensajes, archivos ni comandos de bots.
+- **Borrar mensajes de otros:** los admins pueden borrar «para todos» cualquier mensaje del grupo, incluso el de un bot o varios a la vez, sin límite de antigüedad.
 
 ## Enlaces de invitación
 
@@ -46,6 +55,24 @@ En un grupo, escribe `@` y elige a alguien de la lista. Le llega un aviso aunque
 
 - `@todos` avisa a todo el grupo. Solo lo usan el dueño y los admins, 20 veces por hora.
 - La lista de chats muestra `@` mientras no hayas leído la mención.
+
+## Mensajes fijados
+
+Puedes fijar **hasta 3 mensajes por chat**. En un grupo lo hace quien lo dirige; en un chat de dos, cualquiera de los dos.
+
+- **Fijar o desfijar:** está en el menú del mensaje. Debajo del encabezado del chat se ve una barra con el último mensaje fijado; al tocarla vas a ese mensaje y puedes pasar a los demás por turno. También se ve en la ventana flotante.
+
+## Fijar y archivar chats
+
+En la lista de chats, con pulsación larga o clic derecho, y en los detalles de un chat puedes fijarlo, archivarlo o silenciarlo. Estas acciones también están en la lista de la ventana flotante.
+
+- **Fijar:** los chats fijados salen primero, con un icono de chincheta. Hasta 10.
+- **Archivar:** sale de la lista y va a la fila «Archivados (n)» de arriba, que los abre. No suena, no da aviso en el teléfono ni cuenta mensajes sin leer, salvo si te mencionan. Sigue archivado aunque lleguen mensajes nuevos.
+
+## Compartir un perfil
+
+- **Desde un chat:** en el «+» eliges «Contacto», buscas a un amigo y envías su tarjeta. También puedes pulsar «Compartir en un chat» desde su perfil.
+- **La tarjeta:** muestra su foto, su nombre con la marca de [cuenta verificada](/docs/dashboard/perfil#cuentas-verificadas), su biografía si te deja verla, «Ver perfil» y «Añadir amigo» o «Enviar mensaje» según quién sea para ti. Si está bloqueado o tiene el perfil privado, solo se ve el nombre que enviaste.
 
 ## Elige quién puede contactarte
 
@@ -94,10 +121,12 @@ Las fotos, vídeos, notas de voz y documentos se cifran antes de salir de tu dis
 
 Los stickers se envían en chats y grupos como cualquier archivo, cifrados igual.
 
-- **Crear uno:** pulsa «Crear sticker», elige una imagen y, si quieres, añade un sonido de hasta 5 segundos, desde un archivo o grabándolo. Pulsa «Guardar sticker» y aparece en «Mis stickers».
-- **Oírlo:** un sticker con sonido suena al tocarlo. Nunca suena solo.
+- **Crear uno:** pulsa «Crear sticker» y elige una foto, un vídeo o pega una imagen. Mueve, acerca y gira lo que ves; elige la forma (libre, redondeada o círculo), el borde blanco y texto encima con varios colores. Puedes añadir un sonido de hasta 5 segundos, desde un archivo o grabándolo, y guardarlo o guardarlo y enviarlo.
+- **De un vídeo:** elige un vídeo o un GIF y marca un trozo de hasta 5 segundos en la línea de tiempo. Puedes conservar el sonido del vídeo, también de hasta 5 segundos. Si tu navegador no puede crear stickers animados, te lo decimos antes de empezar.
+- **Oírlo:** un sticker con sonido suena al tocarlo. Nunca suena solo. Si has pedido menos movimiento en el dispositivo, el sticker animado se queda en la primera imagen y se mueve al tocarlo.
 - **Añadir uno de otra persona:** cuando te llega, pulsa «Agregar a mis stickers».
-- **Límite:** hasta 60 stickers por persona. Al eliminar uno, desaparece de todos tus dispositivos; los que ya enviaste se quedan.
+- **El panel:** los stickers se ven más grandes, los animados se mueven y salen primero los usados más recientemente. Se borran con pulsación larga o desde el modo de edición, que pide confirmación.
+- **Límite:** hasta 60 stickers por persona. Los animados admiten hasta 1 MB y los quietos hasta 300 KB. Al eliminar uno, desaparece de todos tus dispositivos; los que ya enviaste se quedan.
 
 ## Mensajes temporales
 
@@ -106,6 +135,22 @@ En los detalles del chat, «Mensajes temporales» hace que los mensajes nuevos s
 En un grupo se borran para todos, y solo los admins pueden activarlos, quitarlos o borrarlos al momento.
 
 Ten en cuenta que cualquiera que lea un mensaje puede hacer una captura.
+
+## Encuestas
+
+Desde el «+» de cualquier chat puedes crear una encuesta con una pregunta y de 2 a 12 opciones.
+
+- **Opciones:** eliges si se permite una respuesta o varias, si la gente puede añadir opciones (hasta 20 en total), si es anónima y si tiene hora de cierre. La hace quien puede escribir en ese chat.
+- **Votar:** un toque registra tu voto y muestra el resultado con barras y porcentajes. Puedes tocar un número para ver quién votó, salvo en las anónimas, y retirar tu voto.
+- **Cerrarla:** quien la creó o quien dirige el grupo puede cerrarla; entonces ya no acepta votos.
+- **Límites:** hasta 20 encuestas por persona y día. Si reenvías una encuesta a otro chat, solo la puedes ver si estás en el chat original; si no, dice «No puedes ver esta encuesta».
+
+## Mensajes programados
+
+- **Programar:** en el «+» del chat, o manteniendo pulsado el botón de enviar (clic derecho en un ordenador), eliges texto, día y hora. El texto empieza con lo que ya tenías escrito, y hay atajos para en 1 hora, esta noche y mañana por la mañana.
+- **Cambiarlos:** debajo ves los mensajes pendientes en ese chat, para editarlos o borrarlos. El contador muestra cuántos quedan («3 de 20»).
+- **Límites:** hasta 20 pendientes por persona y 5 por chat, entre 1 minuto y 30 días antes. No se ofrecen en canales.
+- **Si algo cambia:** si cambian las claves o las personas del chat, te avisamos y el mensaje se prepara de nuevo la próxima vez que abras ese chat. Si ya no puedes escribir allí o hay un bloqueo, no se envía y te avisamos del motivo.
 
 ## El globo de la web
 
