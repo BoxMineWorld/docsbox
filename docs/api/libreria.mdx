@@ -72,7 +72,9 @@ Si se corta la conexión, vuelve sola.
 
 [Crea el bot](/docs/api/bots-de-chat#crear-el-bot), guarda su token y añádelo a un grupo. Solo necesitas el token del bot, no una clave API. El bot usa una sola conexión WebSocket (`/bot/v1/gateway`) para todo: por ella llegan los comandos y salen las respuestas. Si se corta, se conecta otra vez solo y no pierde ningún comando; si no hay conexión, las respuestas van por HTTP. No hay nada que configurar.
 
-Los comandos se registran solos cuando el bot se conecta: no hace falta copiar ningún JSON a la página del bot. Este responde a `!ping` y a `/roll`:
+Los comandos se registran solos cuando el bot se conecta, y cada vez reemplazan la lista entera. Los prefijos necesitan la versión 1.4.0 o superior.
+
+Este responde a `/ping`, `!ping`, `/roll`, `!roll` y a la palabra `menu`:
 
 ```js title="bot.mjs"
 import { Bot } from "boxmine";
@@ -93,25 +95,32 @@ bot.command(
   },
 );
 
+bot.command("menu", { description: "Lista de comandos", prefix: ["", "!"] }, (ctx) =>
+  ctx.reply(bot.commands.map((c) => c.name).join(", ")),
+);
+
 bot.on("ready", (me) => console.log(`${me.bot.name} está en ${me.installs} grupos`));
 bot.on("error", (error) => console.error(error.message));
 
 await bot.start();
 ```
 
-Los tipos de opción son `string`, `integer`, `boolean` y `user`. Con `required: true`, la opción es obligatoria. Mientras un comando se ejecuta, la gente ve que el bot está trabajando en él hasta que responde con `ctx.reply`.
+`prefix` es un texto o una lista: `"/"`, signos o `""` (sin prefijo). Ponlo en `new Bot` para todos los comandos o en cada `bot.command`. Sin él, un comando responde a `/` y a `!`. Ver [Comandos](/docs/api/bots-comandos#prefijos).
+
+Los tipos de opción son `string`, `integer`, `boolean` y `user`. Con `required: true`, la opción es obligatoria. Mientras un comando se ejecuta, la gente ve que el bot está trabajando hasta que responde con `ctx.reply`.
 
 Los comandos le llegan al momento, y tras un corte recibe los que se perdió. Solo atiende los que se mandan después de arrancar.
 
 | En `ctx` | Qué es |
 | --- | --- |
 | `reply(mensaje)` | Responde en el grupo |
-| `options` | Las opciones de un comando con barra |
-| `args`, `content` | Las palabras y el texto de un comando con prefijo |
+| `options` | Las opciones, con cualquier prefijo. Con signo o sin prefijo, `{}` si el texto no encaja |
+| `args`, `content` | Las palabras y el texto de un comando que no usa barra |
+| `prefix` | El prefijo que se usó |
 | `user`, `group` | Quién lo mandó y dónde: `id` y `name` |
 | `type`, `command` | `slash` o `prefix`, y el nombre del comando |
 
-Un mensaje es un texto o `{ content, embeds, image, replyTo }`. `image` puede ser un `Uint8Array`, por ejemplo lo que devuelve `readFile`.
+Un mensaje es un texto o `{ content, embeds, image, replyTo }`. `image` puede ser un `Uint8Array`, por ejemplo lo que devuelve `readFile`. Ver [Embeds](/docs/api/bots-embeds).
 
 También puedes escribir sin que nadie lo pida:
 
@@ -120,7 +129,7 @@ const groups = await bot.groups();
 await bot.send(groups[0].id, "El servidor ya está encendido");
 ```
 
-Además tienes `bot.members(grupo)`, `bot.deleteMessage(grupo, mensaje)` y `bot.stop()`. Para los comandos sin función propia, usa `bot.on("command", (ctx) => …)`.
+Además tienes `bot.commands`, `bot.members(grupo)`, `bot.deleteMessage(grupo, mensaje)` y `bot.stop()`. Para los comandos sin función propia, usa `bot.on("command", (ctx) => …)`. Hay más en [Ejemplos de bots](/docs/api/bots-ejemplos).
 
 ## Errores
 

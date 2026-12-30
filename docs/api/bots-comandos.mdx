@@ -1,0 +1,314 @@
+---
+title: Comandos de un bot
+description: Prefijos, opciones, menús, palabras sin prefijo, esperas, permisos y errores de los comandos de un bot de chat
+sidebar_position: 7.1
+sidebar_class_name: ico ico-terminal-2
+keywords: [bots, comandos, prefijos, opciones, menú, slash, BoxMine]
+---
+
+Los comandos los define el programa del [bot](/docs/api/bots-de-chat). Cada registro reemplaza la lista entera: lo que no envías desaparece.
+
+Los ejemplos usan la [librería](/docs/api/libreria#bots-de-chat) 1.4.0 o superior. Todos parten de esto y terminan con `await bot.start();`:
+
+```js
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+```
+
+## Nombre y descripción
+
+| Parte | Regla |
+| --- | --- |
+| Nombre | `a-z`, números, `_` o `-`. De 1 a 32 caracteres. Único en el bot. En minúsculas |
+| Descripción | Hasta 100 caracteres; lo que sobra se corta |
+| Opciones | Hasta 10 por comando |
+| Comandos | Hasta 50 por bot |
+
+La gente puede escribirlo con mayúsculas: `!PING` funciona igual que `!ping`.
+
+## Prefijos
+
+Cada comando elige cómo se le llama, con 1 a 5 valores:
+
+| Valor | Se escribe | Aparece en la lista al teclear `/` |
+| --- | --- | --- |
+| `"/"` | `/ola` | Sí |
+| Signo | `!ola`, `#ola`, `??ola` | No |
+| `""` (vacío) | `ola` | No |
+
+Un signo tiene de 1 a 3 caracteres de este conjunto: `! # $ % & * + - . = ? ~ ^ | ; >`. No valen letras, números, emojis ni `@`.
+
+Sin prefijos, un comando responde a `/` y a `!`. Si pones los tuyos, sustituyen a los de fábrica: añade `"/"` si lo quieres en la lista.
+
+```js
+// Por defecto: /ping y !ping
+bot.command("ping", (ctx) => ctx.reply("pong"));
+
+// Solo con almohadilla: #ola
+bot.command("ola", { prefix: "#" }, (ctx) => ctx.reply("Hola"));
+
+// Con varios: #reglas y !reglas
+bot.command("reglas", { prefix: ["#", "!"] }, (ctx) => ctx.reply("Sé amable."));
+
+// Solo con barra: /olazo
+bot.command("olazo", { prefix: "/" }, (ctx) => ctx.reply("OLAZO"));
+
+// Sin prefijo: la palabra menu
+bot.command("menu", { prefix: "" }, (ctx) => ctx.reply("Este es el menú"));
+
+// Para saber cómo lo llamaron
+bot.command("como", { prefix: ["!", "#"] }, (ctx) => ctx.reply(`Usaste ${ctx.prefix}`));
+```
+
+También puedes fijar el prefijo de todos los comandos. El de un comando concreto gana.
+
+```js
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN, prefix: ["/", "."] });
+```
+
+### Sin librería
+
+`prefixes` de un comando admite un texto o una lista. El `prefixes` de fuera es el valor por defecto de los que no traen el suyo.
+
+```bash
+curl -X PUT https://api.boxmineworld.com/bot/v1/commands \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prefixes": "!",
+    "commands": [
+      { "name": "ola", "description": "Saluda", "prefixes": "#" },
+      { "name": "olazo", "description": "Saluda fuerte", "prefixes": ["/"] },
+      { "name": "menu", "description": "Lista los comandos", "prefixes": ["", "!"] },
+      { "name": "ping", "description": "Responde pong" }
+    ]
+  }'
+```
+
+Aquí `ping` responde solo a `!ping`. La respuesta es `{ "code": 200, "response": { "commands": [...], "permissions": [...] } }`. Si algo no vale, llega `400` con el motivo y **no se guarda nada**.
+
+Puedes cambiar los prefijos cuando quieras, aunque el bot esté en grupos. BoxMine [avisa a los grupos](/docs/api/bots-de-chat#aviso-de-cambios).
+
+## Ofrece un comando de menú
+
+:::important
+Al teclear `/` solo salen los comandos que tienen `/`. Los de signo y los de palabra suelta **no se ven en ninguna lista** del chat. Si tu bot los usa, dale un comando de menú que los enseñe.
+:::
+
+`bot.commands` devuelve `[{ name, description, options, prefix }]`:
+
+```js
+const menu = () =>
+  bot.commands
+    .map((c) => {
+      const prefix = [c.prefix ?? ["/", "!"]].flat()[0];
+      return `${prefix}${c.name} - ${c.description ?? c.name}`;
+    })
+    .join("\n");
+
+bot.command("menu", { description: "Lista de comandos", prefix: ["", "!", "/"] }, (ctx) =>
+  ctx.reply(menu().slice(0, 2000)),
+);
+```
+
+El `slice` respeta el máximo de 2000 caracteres de un mensaje.
+
+## Palabras sin prefijo
+
+Con `prefix: ""` el bot responde a la palabra sola.
+
+- La **primera palabra** del mensaje debe ser exactamente el nombre del comando. `menu` y `Menu por favor` sirven; `menus` o `el menu` no.
+- El nombre necesita **al menos 2 letras**.
+- El mensaje se ve en el grupo como cualquier otro, y además una copia **sin cifrar** llega al bot.
+- Hace falta el permiso `commands.plain` ("Responder sin prefijo"). El bot lo pide solo al registrar un comando así, y cada grupo lo da o no. **Sin él, la palabra sola no hace nada.**
+
+Ofrece también un prefijo, como `["", "!"]`, para que funcione en los grupos que no dan el permiso. Evita palabras muy comunes: el bot contestaría en conversaciones normales.
+
+## Opciones
+
+Las opciones son los datos que acompañan a un comando. Se escriben en orden, separadas por espacios.
+
+| Tipo | Qué acepta | Llega como |
+| --- | --- | --- |
+| `string` | Texto | texto |
+| `integer` | Entero de hasta 10 cifras, puede ser negativo | número |
+| `boolean` | `true`, `false`, `1`, `0`, `yes`, `no` | `true` o `false` |
+| `user` | El id de una persona | texto |
+
+- `required: true` la hace obligatoria. Pon las obligatorias primero, porque van por orden.
+- Sin `type`, la librería usa `string`.
+- Cada valor admite hasta 1500 caracteres.
+- Sin librería, cada opción necesita `name`, `type` y `description`.
+
+### Texto y comillas
+
+Las comillas mantienen juntas varias palabras. Si la **última** opción es `string`, se queda con el resto de la línea.
+
+```js
+bot.command(
+  "recordar",
+  {
+    description: "Repite un aviso dentro de unos minutos",
+    options: [
+      { name: "minutos", type: "integer", description: "Cuántos minutos", required: true },
+      { name: "texto", type: "string", description: "Qué recordar", required: true },
+    ],
+  },
+  async (ctx) => {
+    const { minutos, texto } = ctx.options;
+    if (!texto || minutos < 1 || minutos > 1440) return ctx.reply("Uso: /recordar 10 sacar la pizza");
+    await ctx.reply(`Vale, en ${minutos} min.`);
+    setTimeout(() => bot.send(ctx.group.id, `${ctx.user.name}: ${texto}`).catch(console.error), minutos * 60_000);
+  },
+);
+```
+
+`/recordar 10 sacar la pizza` da `minutos: 10` y `texto: "sacar la pizza"`.
+
+Con comillas puedes meter varias palabras en una opción que no sea la última:
+
+```text
+/equipo "Los Creepers" 5
+```
+
+### Booleanos y personas
+
+```js
+bot.command(
+  "decir",
+  {
+    description: "Repite un texto",
+    options: [
+      { name: "gritar", type: "boolean", required: true },
+      { name: "texto", type: "string", required: true },
+    ],
+  },
+  (ctx) => {
+    const texto = String(ctx.options.texto ?? "");
+    if (!texto) return ctx.reply("Uso: /decir yes hola");
+    return ctx.reply(ctx.options.gritar ? texto.toUpperCase() : texto);
+  },
+);
+
+bot.command(
+  "rol",
+  { description: "Rol de una persona", options: [{ name: "quien", type: "user", required: true }] },
+  async (ctx) => {
+    const members = await bot.members(ctx.group.id);
+    const found = members.find((m) => m.id === ctx.options.quien);
+    return ctx.reply(found ? `${found.name}: ${found.role}` : "No está en el grupo");
+  },
+);
+```
+
+`bot.members` pide `members.read`.
+
+### Con barra o con prefijo
+
+| | Con `/` | Con signo o sin prefijo |
+| --- | --- | --- |
+| `ctx.type` | `slash` | `prefix` |
+| `ctx.options` | Validadas. Si algo falla, el chat avisa y el bot no recibe nada | Llenas si el texto encaja; si no, `{}` |
+| `ctx.args`, `ctx.content` | Vacíos | Las palabras y el texto |
+
+Por eso, en comandos con prefijo, **comprueba siempre** que la opción llegó. `ctx.args` separa por espacios y no interpreta las comillas.
+
+```js
+bot.command(
+  "sumar",
+  {
+    description: "Suma dos números",
+    options: [
+      { name: "a", type: "integer", required: true },
+      { name: "b", type: "integer", required: true },
+    ],
+  },
+  (ctx) => {
+    const { a, b } = ctx.options;
+    if (a === undefined || b === undefined) return ctx.reply("Uso: !sumar 2 3");
+    return ctx.reply(`${a} + ${b} = ${a + b}`);
+  },
+);
+```
+
+## Esperas entre usos
+
+El servidor ya limita a 6 comandos por minuto por persona y grupo. Si un comando es caro, añade tu propia espera:
+
+```js
+const last = new Map();
+
+bot.command("frase", async (ctx) => {
+  const key = `${ctx.group.id}:${ctx.user.id}`;
+  const wait = 30_000 - (Date.now() - (last.get(key) ?? 0));
+  if (wait > 0) return ctx.reply(`Espera ${Math.ceil(wait / 1000)} s.`);
+  last.set(key, Date.now());
+  return ctx.reply("El que guarda, halla.");
+});
+```
+
+## Comandos solo para admins
+
+El admin del grupo ya puede limitar **todos** los comandos del bot a los admins. Para limitar solo alguno, pide `members.read` y mira el rol:
+
+```js
+async function isAdmin(ctx) {
+  const members = await bot.members(ctx.group.id);
+  const me = members.find((m) => m.id === ctx.user.id);
+  return me?.role === "owner" || me?.role === "admin";
+}
+
+bot.command("anuncio", { description: "Publica un aviso (admins)", prefix: "!" }, async (ctx) => {
+  if (!(await isAdmin(ctx))) return ctx.reply("Solo admins.");
+  return ctx.reply(`Aviso: ${ctx.args.join(" ") || "(vacío)"}`);
+});
+```
+
+Si el grupo no dio `members.read`, `bot.members` falla con `403` y el comando no se ejecuta.
+
+## Tareas largas
+
+Mientras un comando se ejecuta, la gente ve que el bot está trabajando. La librería lo renueva sola hasta que llamas a `ctx.reply`.
+
+```js
+bot.command("informe", async (ctx) => {
+  await new Promise((resolve) => setTimeout(resolve, 45_000)); // tu trabajo
+  await ctx.reply("Informe listo");
+});
+```
+
+- Tienes **15 minutos** para responder. Después llega `410`; usa `bot.send`.
+- El primer `ctx.reply` responde al comando. Los siguientes envían mensajes normales.
+- Por WebSocket sin librería, envía `{ "op": "thinking", "eventId" }` cada 10 segundos.
+
+## Errores
+
+```js
+bot.on("error", (error, ctx) => {
+  console.error(ctx ? `/${ctx.command}: ${error.message}` : error.message);
+});
+
+bot.command("tarjeta", async (ctx) => {
+  try {
+    await ctx.reply({ embeds: [{ title: "Hola" }] });
+  } catch (error) {
+    if (error.code !== 403) throw error;
+    await ctx.reply("Hola (dame el permiso de tarjetas para verlo mejor)");
+  }
+});
+```
+
+El evento `error` también recibe el aviso de comandos no registrados (`commandsError`).
+
+Con `/`, el chat responde a quien escribe, sin molestar al bot: `Missing argument: nombre`, `nombre must be an integer`, `Too many arguments for /comando`, entre otros.
+
+Si dos bots del grupo tienen el mismo comando, solo responde uno. Elige nombres o prefijos propios.
+
+## Comandos sin función propia
+
+```js
+bot.on("command", (ctx) => ctx.reply(`Aún no sé hacer ${ctx.command}`));
+```
+
+Sirve para comandos que registraste por otra vía y para los pendientes de una versión anterior.

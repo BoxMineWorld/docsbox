@@ -1,0 +1,495 @@
+---
+title: Ejemplos de bots
+description: Bots completos en JavaScript, Python, PHP y curl, para copiar y adaptar
+sidebar_position: 7.3
+sidebar_class_name: ico ico-puzzle
+keywords: [bots, ejemplos, Python, PHP, curl, WebSocket, webhook, Minecraft, BoxMine]
+---
+
+Programas completos para tu [bot](/docs/api/bots-de-chat). Todos leen el token de `BOXMINE_BOT_TOKEN`. Ejecuta **uno** cada vez: cada registro reemplaza los comandos del anterior.
+
+Los de JavaScript usan `npm install boxmine` (1.4.0 o superior) y Node.js 22.12 o superior.
+
+## Utilidades
+
+Dado, moneda, hora y menú.
+
+```js title="utilidades.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+
+bot.command(
+  "dado",
+  { description: "Tira un dado", options: [{ name: "caras", type: "integer" }] },
+  (ctx) => {
+    const sides = Number(ctx.options.caras ?? 6);
+    if (sides < 2 || sides > 1000) return ctx.reply("Entre 2 y 1000 caras.");
+    return ctx.reply(`Sacaste ${1 + Math.floor(Math.random() * sides)} (d${sides})`);
+  },
+);
+
+bot.command("moneda", { description: "Cara o cruz" }, (ctx) =>
+  ctx.reply(Math.random() < 0.5 ? "Cara" : "Cruz"),
+);
+
+bot.command("hora", { description: "La hora UTC" }, (ctx) =>
+  ctx.reply(new Date().toISOString().slice(11, 16) + " UTC"),
+);
+
+bot.command("menu", { description: "Lista de comandos", prefix: ["", "!", "/"] }, (ctx) =>
+  ctx.reply(
+    bot.commands
+      .map((c) => `${[c.prefix ?? ["/", "!"]].flat()[0]}${c.name} - ${c.description ?? c.name}`)
+      .join("\n"),
+  ),
+);
+
+await bot.start();
+```
+
+## Información del grupo
+
+Pide el permiso `members.read`.
+
+```js title="info.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+
+bot.command("admins", { description: "Quién manda aquí" }, async (ctx) => {
+  const members = await bot.members(ctx.group.id);
+  const admins = members.filter((m) => m.role !== "member");
+  return ctx.reply(admins.map((m) => `${m.name} (${m.role})`).join("\n") || "Nadie");
+});
+
+bot.command("miembros", { description: "Cuántos somos" }, async (ctx) => {
+  const members = await bot.members(ctx.group.id);
+  return ctx.reply(`${members.length} miembros en ${ctx.group.name}`);
+});
+
+bot.command("yo", { description: "Tu rol" }, async (ctx) => {
+  const members = await bot.members(ctx.group.id);
+  const me = members.find((m) => m.id === ctx.user.id);
+  return ctx.reply(`${ctx.user.name}: ${me?.role ?? "desconocido"}`);
+});
+
+bot.on("error", (error) => console.error(error.message));
+
+await bot.start();
+```
+
+## Anuncios programados
+
+Envía un aviso cada día a las 18:00 UTC a todos sus grupos. No registra comandos.
+
+```js title="anuncios.mjs"
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+let sentOn = "";
+
+async function announce() {
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  if (now.getUTCHours() !== 18 || sentOn === day) return;
+  sentOn = day;
+  for (const group of await bot.groups()) {
+    try {
+      await bot.send(group.id, "Recordatorio: la partida empieza en una hora.");
+    } catch (error) {
+      console.error(group.name, error.message);
+    }
+  }
+}
+
+await bot.start();
+setInterval(() => announce().catch((error) => console.error(error.message)), 60_000);
+```
+
+El límite es de 20 mensajes por minuto. Con muchos grupos, espacia los envíos.
+
+## Estado de tu servidor de Minecraft
+
+Usa dos credenciales: el token del bot y una [clave API](/docs/api/claves) con el permiso `servers.read`. Pon la clave en `BOXMINE_KEY` y el identificador del servidor en `SERVER_ID`. El bot pide además `messages.embeds`.
+
+```js title="estado.mjs"
+import { Bot, BoxMine } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+const boxmine = new BoxMine({ apiKey: process.env.BOXMINE_KEY });
+
+bot.command("estado", { description: "¿Está encendido el servidor?" }, async (ctx) => {
+  const { running, status } = await boxmine.servers.status(process.env.SERVER_ID);
+  return ctx.reply({
+    embeds: [
+      {
+        title: "Servidor",
+        description: running ? "Encendido" : "Apagado",
+        color: running ? "#22aa66" : "#e74c3c",
+        fields: [{ name: "Estado", value: String(status) }],
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  });
+});
+
+bot.on("error", (error) => console.error(error.message));
+
+await bot.start();
+```
+
+Cualquier persona de tus grupos podrá ver el estado. No añadas comandos que enciendan o apaguen sin [comprobar el rol](/docs/api/bots-comandos#comandos-solo-para-admins) y quién es.
+
+## Contador y encuesta con estado
+
+Guarda los datos en `estado.json`, así no se pierden al reiniciar.
+
+```js title="encuesta.mjs"
+import { readFileSync, writeFileSync } from "node:fs";
+import { Bot } from "boxmine";
+
+const bot = new Bot({ token: process.env.BOXMINE_BOT_TOKEN });
+
+let state = {};
+try {
+  state = JSON.parse(readFileSync("estado.json", "utf8"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+const save = () => writeFileSync("estado.json", JSON.stringify(state));
+const of = (groupId) => (state[groupId] ??= { count: 0, poll: null });
+
+bot.command("contar", { description: "Suma uno" }, (ctx) => {
+  const data = of(ctx.group.id);
+  data.count++;
+  save();
+  return ctx.reply(`Van ${data.count}`);
+});
+
+bot.command(
+  "encuesta",
+  {
+    description: "Abre una encuesta de sí o no",
+    options: [{ name: "pregunta", type: "string", required: true }],
+  },
+  (ctx) => {
+    const question = ctx.options.pregunta;
+    if (!question) return ctx.reply("Uso: /encuesta ¿Abrimos el domingo?");
+    of(ctx.group.id).poll = { question, votes: {} };
+    save();
+    return ctx.reply(`Encuesta: ${question}\nVota con !si o !no`);
+  },
+);
+
+for (const answer of ["si", "no"]) {
+  bot.command(answer, { description: `Votar ${answer}`, prefix: "!" }, (ctx) => {
+    const { poll } = of(ctx.group.id);
+    if (!poll) return ctx.reply("No hay encuesta abierta.");
+    poll.votes[ctx.user.id] = answer; // un voto por persona
+    save();
+    const votes = Object.values(poll.votes);
+    return ctx.reply(
+      `${poll.question}\nSí: ${votes.filter((v) => v === "si").length}, No: ${votes.filter((v) => v === "no").length}`,
+    );
+  });
+}
+
+await bot.start();
+```
+
+## Python
+
+Solo necesita Python 3. Pregunta por eventos cada 3 segundos.
+
+```python title="bot.py"
+import json, os, random, time, urllib.error, urllib.request
+from datetime import datetime, timedelta, timezone
+
+API = "https://api.boxmineworld.com/bot/v1"
+HEADERS = {
+    "Authorization": "Bearer " + os.environ["BOXMINE_BOT_TOKEN"],
+    "Content-Type": "application/json",
+    "User-Agent": "MyBot/1.0",
+}
+# Events are kept for a day: skip the ones sent before the bot started.
+STARTED = (datetime.now(timezone.utc) - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def call(path, body=None, method=None):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(API + path, data=data, headers=HEADERS, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        return json.load(error)
+
+
+registered = call("/commands", {
+    "commands": [
+        {"name": "ping", "description": "Responde pong"},
+        {
+            "name": "dado",
+            "description": "Tira un dado",
+            "options": [{"name": "caras", "type": "integer", "description": "Caras"}],
+        },
+    ]
+}, "PUT")
+if registered["code"] != 200:
+    raise SystemExit(registered["message"])
+
+
+def answer(event):
+    if event["command"] == "ping":
+        text = f"Pong, {event['user']['name']}!"
+    elif event["command"] == "dado":
+        sides = max(2, event["payload"].get("options", {}).get("caras", 6))
+        text = f"Sacaste {random.randint(1, sides)} (d{sides})"
+    else:
+        return
+    result = call(f"/interactions/{event['id']}/respond", {"content": text})
+    if result["code"] != 200:
+        print(result["message"])
+
+
+after = ""
+while True:
+    try:
+        data = call("/events" + ("?after=" + after if after else ""))
+        if data["code"] != 200:
+            print(data["code"], data.get("message"))
+        for event in data.get("response", {}).get("events", []):
+            after = event["id"]
+            if not event["answered"] and event["createdAt"] >= STARTED:
+                answer(event)
+    except (OSError, ValueError) as error:
+        print(error)
+    time.sleep(3)
+```
+
+## PHP
+
+Necesita PHP 8 con la extensión cURL. Ejecútalo con `php bot.php`, no desde una web.
+
+```php title="bot.php"
+<?php
+const API = 'https://api.boxmineworld.com/bot/v1';
+
+function call(string $path, ?array $body = null, ?string $method = null): array
+{
+    $curl = curl_init(API . $path);
+    curl_setopt_array($curl, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_CUSTOMREQUEST => $method ?? ($body === null ? 'GET' : 'POST'),
+        CURLOPT_HTTPHEADER => [
+            'Authorization: Bearer ' . getenv('BOXMINE_BOT_TOKEN'),
+            'Content-Type: application/json',
+            'User-Agent: MyBot/1.0',
+        ],
+    ]);
+    if ($body !== null) {
+        curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body));
+    }
+    $raw = curl_exec($curl);
+    return json_decode((string) $raw, true) ?? ['code' => 0, 'message' => curl_error($curl)];
+}
+
+$registered = call('/commands', [
+    'commands' => [['name' => 'ping', 'description' => 'Responde pong']],
+], 'PUT');
+if ($registered['code'] !== 200) {
+    exit($registered['message'] . PHP_EOL);
+}
+
+$started = gmdate('Y-m-d\TH:i:s', time() - 60);
+$after = '';
+
+while (true) {
+    $data = call('/events' . ($after ? "?after=$after" : ''));
+    if ($data['code'] !== 200) {
+        echo $data['code'], ' ', $data['message'], PHP_EOL;
+    }
+    foreach ($data['response']['events'] ?? [] as $event) {
+        $after = $event['id'];
+        if ($event['answered'] || strcmp($event['createdAt'], $started) < 0) {
+            continue;
+        }
+        if ($event['command'] === 'ping') {
+            call("/interactions/{$event['id']}/respond", ['content' => "Pong, {$event['user']['name']}!"]);
+        }
+    }
+    sleep(3);
+}
+```
+
+## Solo curl
+
+Un bot en Bash con `curl` y `jq`.
+
+```bash title="bot.sh"
+#!/usr/bin/env bash
+API=https://api.boxmineworld.com/bot/v1
+AUTH="Authorization: Bearer $BOXMINE_BOT_TOKEN"
+JSON="Content-Type: application/json"
+
+curl -sS --fail-with-body -X PUT "$API/commands" -H "$AUTH" -H "$JSON" \
+  -d '{"commands":[{"name":"ping","description":"Responde pong"}]}' || exit 1
+
+started=$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M:%S)
+after=""
+
+while true; do
+  data=$(curl -sS "$API/events${after:+?after=$after}" -H "$AUTH")
+  while read -r event; do
+    [ -z "$event" ] && continue
+    after=$(jq -r .id <<<"$event")
+    fresh=$(jq -r --arg s "$started" '(.answered | not) and .createdAt >= $s and .command == "ping"' <<<"$event")
+    [ "$fresh" = true ] || continue
+    curl -sS -X POST "$API/interactions/$after/respond" -H "$AUTH" -H "$JSON" \
+      -d "$(jq -c '{content: ("Pong, " + .user.name + "!")}' <<<"$event")"
+  done <<<"$(jq -c '.response.events[]?' <<<"$data")"
+  sleep 3
+done
+```
+
+Para un único mensaje:
+
+```bash
+curl -X POST https://api.boxmineworld.com/bot/v1/groups/GROUP_ID/messages \
+  -H "Authorization: Bearer $BOXMINE_BOT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"Hola","embeds":[{"title":"Aviso","color":"#22aa66"}]}'
+```
+
+El `GROUP_ID` sale de `GET /bot/v1/groups`.
+
+## WebSocket sin librería
+
+Con el WebSocket que trae Node.js 22. Registra, escucha, responde y se reconecta.
+
+```js title="gateway.mjs"
+const URL_GATEWAY = "wss://api.boxmineworld.com/bot/v1/gateway";
+let after;
+
+function connect() {
+  const ws = new WebSocket(URL_GATEWAY);
+  let beat;
+  const send = (data) => ws.send(JSON.stringify(data));
+
+  ws.onopen = () => {
+    send({
+      op: "identify",
+      token: process.env.BOXMINE_BOT_TOKEN,
+      after,
+      prefixes: ["/", "!"],
+      commands: [{ name: "ping", description: "Responde pong" }],
+    });
+    beat = setInterval(() => send({ type: "activity_check_response", checkId: "beat" }), 20_000);
+  };
+
+  ws.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.op === "ready") {
+      after ??= message.cursor;
+      if (message.commandsError) console.error(message.commandsError);
+    } else if (message.op === "event") {
+      const { event } = message;
+      after = event.id;
+      if (event.command === "ping" && !event.answered) {
+        send({ op: "reply", id: event.id, eventId: event.id, message: { content: "pong" } });
+      }
+    } else if (message.op === "result" && message.code !== 200) {
+      console.error(message.code, message.message);
+    } else if (message.op === "closed") {
+      console.error(message.code, message.message);
+      if (message.code === 401 || message.code === 403) process.exit(1);
+    }
+  };
+
+  ws.onclose = () => {
+    clearInterval(beat);
+    setTimeout(connect, 5000);
+  };
+}
+
+connect();
+```
+
+## Webhook hacia un grupo
+
+Recibe un aviso de otro servicio por HTTP y lo publica en un grupo. Necesita `GROUP_ID` y un secreto propio en `WEBHOOK_SECRET`. Sin secreto, cualquiera podría escribir con tu bot.
+
+```js title="webhook.mjs"
+import { createServer } from "node:http";
+import { Bot } from "boxmine";
+
+const { BOXMINE_BOT_TOKEN, GROUP_ID, WEBHOOK_SECRET, WEBHOOK_PORT = "3000" } = process.env;
+if (!GROUP_ID || !WEBHOOK_SECRET) throw new Error("Faltan GROUP_ID o WEBHOOK_SECRET");
+
+const bot = new Bot({ token: BOXMINE_BOT_TOKEN });
+
+createServer(async (req, res) => {
+  if (req.method !== "POST" || req.headers.authorization !== `Bearer ${WEBHOOK_SECRET}`) {
+    res.writeHead(401).end();
+    return;
+  }
+  try {
+    let body = "";
+    for await (const chunk of req) {
+      body += chunk;
+      if (body.length > 10_000) throw new Error("Demasiado grande");
+    }
+    const { text } = JSON.parse(body);
+    await bot.send(GROUP_ID, String(text).slice(0, 2000));
+    res.writeHead(204).end();
+  } catch (error) {
+    console.error(error.message);
+    res.writeHead(400).end();
+  }
+}).listen(Number(WEBHOOK_PORT));
+```
+
+```bash
+curl -X POST http://TU_SERVIDOR:3000 \
+  -H "Authorization: Bearer TU_SECRETO" -d '{"text":"Copia terminada"}'
+```
+
+Por HTTP el secreto viaja sin cifrar. En producción, pon HTTPS delante.
+
+Este programa solo envía: no necesita `bot.start()`.
+
+## Dejarlo encendido en BoxMine
+
+Un servidor Node.js de BoxMine mantiene el bot funcionando.
+
+1. En **Inicio**, elige la imagen **Nodejs 22** (o superior) y como archivo principal `bot.mjs`. Ver [Inicio](/docs/panel/startup).
+2. Sube `bot.mjs` y este `package.json`:
+
+```json title="package.json"
+{
+  "type": "module",
+  "dependencies": { "boxmine": "^1.4.0" }
+}
+```
+
+3. En el gestor de archivos crea `.env`:
+
+```text title=".env"
+BOXMINE_BOT_TOKEN=bmb_…
+```
+
+4. Carga el archivo al principio de tu programa:
+
+```js
+try {
+  process.loadEnvFile();
+} catch {
+  // Sin .env: las variables ya vienen del entorno.
+}
+```
+
+5. Enciende el servidor. Si no se instala la dependencia, revisa la variable de paquetes en **Inicio**.
+
+No subas `.env` a GitHub ni lo compartas.

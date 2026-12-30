@@ -1,0 +1,192 @@
+---
+title: Embeds de un bot
+description: Todos los campos de las tarjetas de un bot, sus límites y ejemplos listos para copiar
+sidebar_position: 7.2
+sidebar_class_name: ico ico-photo
+keywords: [bots, embeds, tarjetas, campos, colores, imagen, BoxMine]
+---
+
+Un embed es una tarjeta con título, texto, campos, color e imágenes. El [bot](/docs/api/bots-de-chat) necesita pedir `messages.embeds` en su página, y el grupo tiene que dárselo.
+
+Los ejemplos usan la [librería](/docs/api/libreria#bots-de-chat). `groupId` sale de `ctx.group.id` o de `bot.groups()`. Por HTTP, el mismo objeto va en `embeds` de `POST /bot/v1/groups/:groupId/messages`.
+
+## Campos y límites
+
+| Campo | Tipo | Límite |
+| --- | --- | --- |
+| `title` | texto | 256 |
+| `description` | texto | 4096 |
+| `url` | texto | Solo `https://`, 2048 |
+| `color` | texto | `#RRGGBB`, seis cifras |
+| `author` | `{ name, url?, iconUrl? }` | `name` obligatorio, 256. Enlaces `https://` |
+| `fields` | lista de `{ name, value, inline? }` | 25 campos. `name` 256, `value` 1024, ambos obligatorios |
+| `image` | texto | Dirección `https://` |
+| `thumbnail` | texto | Dirección `https://` |
+| `footer` | `{ text, iconUrl? }` | `text` obligatorio, 2048 |
+| `timestamp` | texto | Fecha ISO 8601 |
+
+Además:
+
+- Hasta **10 embeds** por mensaje.
+- Hasta **6000 caracteres** en total, sumando todos los embeds. Se cuenta el JSON completo: nombres de campos, comillas y direcciones también gastan.
+- Un embed necesita al menos `title`, `description`, `fields`, `image`, `thumbnail`, `author` o `footer`. Solo `color`, `url` o `timestamp` no basta.
+- Los textos se recortan de espacios al principio y al final.
+- El mensaje puede llevar también `content` (2000), una `image` propia y `replyTo`.
+
+## Qué se rechaza
+
+Si **un** embed falla, se rechaza el mensaje entero con `400` e `Invalid embeds`.
+
+| Ejemplo | Por qué |
+| --- | --- |
+| `{ color: "#22aa66" }` | No tiene nada que enseñar |
+| `{ title: "x", color: "red" }` | El color debe ser `#RRGGBB` |
+| `{ title: "x", color: "#fff" }` | Faltan cifras |
+| `{ title: "x", image: "http://ejemplo.com/a.png" }` | Solo `https://` |
+| `{ author: { iconUrl: "https://ejemplo.com/a.png" } }` | Falta `author.name` |
+| `{ fields: [{ name: "Jugadores", value: "" }] }` | `value` vacío |
+| `{ fields: [{ name: "Vidas", value: 3 }] }` | `value` debe ser texto |
+| `{ title: "x", timestamp: "ayer" }` | No es una fecha |
+
+## Ejemplos
+
+### Anuncio
+
+```js
+await bot.send(groupId, {
+  content: "Atención",
+  embeds: [
+    {
+      title: "Evento este sábado",
+      description: "Carrera de parkour a las 20:00. Hay premios.",
+      color: "#f5a623",
+      url: "https://ejemplo.com/evento",
+      footer: { text: "Equipo del servidor" },
+    },
+  ],
+});
+```
+
+### Estado de servidor, con campos en línea
+
+`inline: true` pone los campos uno al lado de otro cuando caben.
+
+```js
+await bot.send(groupId, {
+  embeds: [
+    {
+      title: "Survival",
+      description: "El servidor está encendido.",
+      color: "#22aa66",
+      fields: [
+        { name: "CPU", value: "34 %", inline: true },
+        { name: "Memoria", value: "2,1 GB", inline: true },
+        { name: "Versión", value: "1.21.4", inline: true },
+        { name: "Cómo entrar", value: "play.ejemplo.com" },
+      ],
+      timestamp: new Date().toISOString(),
+    },
+  ],
+});
+```
+
+### Ranking
+
+```js
+const scores = [["Ana", 120], ["Leo", 95], ["Sam", 80]];
+
+await bot.send(groupId, {
+  embeds: [
+    {
+      title: "Ranking semanal",
+      description: scores.map(([name, points], i) => `${i + 1}. ${name}: ${points} puntos`).join("\n"),
+      color: "#8e44ad",
+    },
+  ],
+});
+```
+
+Para listas largas usa `description`: admite 4096 caracteres. Los campos son 25 como máximo.
+
+### Imagen y miniatura
+
+```js
+await bot.send(groupId, {
+  embeds: [
+    {
+      title: "Nueva zona abierta",
+      thumbnail: "https://ejemplo.com/logo.png",
+      image: "https://ejemplo.com/zona.png",
+    },
+  ],
+});
+```
+
+Sustituye las direcciones por las tuyas. Deben ser públicas y `https://`.
+
+### Autor, pie y fecha
+
+```js
+await bot.send(groupId, {
+  embeds: [
+    {
+      author: { name: "Ana", url: "https://ejemplo.com/ana", iconUrl: "https://ejemplo.com/ana.png" },
+      description: "Parche 2.3 publicado.",
+      footer: { text: "Notas de versión", iconUrl: "https://ejemplo.com/logo.png" },
+      timestamp: "2026-12-30T18:00:00Z",
+    },
+  ],
+});
+```
+
+### Varios embeds en un mensaje
+
+```js
+await bot.send(groupId, {
+  embeds: [
+    { title: "Survival", description: "Encendido", color: "#22aa66" },
+    { title: "Creativo", description: "Apagado", color: "#e74c3c" },
+    { title: "Lobby", description: "Reiniciando", color: "#f1c40f" },
+  ],
+});
+```
+
+Un mensaje con tres tarjetas cuenta como **un** mensaje para los límites.
+
+### Colores habituales
+
+| Uso | Color |
+| --- | --- |
+| Correcto | `#22aa66` |
+| Aviso | `#f1c40f` |
+| Error | `#e74c3c` |
+| Información | `#3498db` |
+| Destacado | `#8e44ad` |
+
+### Imagen subida por el bot
+
+`image` en el **mensaje** (no en el embed) sube un archivo de tu máquina. Pide `messages.images`, pesa hasta 2 MB y es PNG, JPEG, WebP o GIF. Hay 50 al día.
+
+```js
+import { readFile } from "node:fs/promises";
+
+await bot.send(groupId, { content: "El mapa de hoy", image: await readFile("mapa.png") });
+```
+
+### Responder a un comando con embed
+
+```js
+bot.command("info", (ctx) =>
+  ctx.reply({
+    embeds: [{ title: ctx.group.name, description: `Pedido por ${ctx.user.name}`, color: "#3498db" }],
+  }),
+);
+```
+
+## Recortar texto ajeno
+
+Si metes texto de usuarios en un embed, córtalo para no pasar los límites:
+
+```js
+const cut = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+```
